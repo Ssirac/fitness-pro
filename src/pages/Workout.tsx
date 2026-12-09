@@ -30,7 +30,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   tags.forEach(t => { if (t && !letters.has(t)) letters.set(t, String.fromCharCode(65 + letters.size)); });
   const tpls = Object.values(state.templates);
   const saveTpl = () => { const name = tplName.trim(); if (!name || !day.items.length) return; dispatch({ t: "saveTemplate", tpl: { id: newUid(), name: name.slice(0, 40), items: day.items.map(i => ({ ...i })) } }); setTplName(""); };
-  const clearDay = () => day.items.forEach((it, i) => dispatch({ t: "patchLog", wk, key: slot(day.id, it.exId, ik(it, i)), patch: { done: false } }));
+  const clearDay = () => day.items.forEach((it, i) => dispatch({ t: "patchLog", wk, key: slot(day.id, it.exId, ik(it, i)), patch: { done: false, detail: undefined } }));
 
   return (
     <div className="space-y-6">

@@ -112,7 +112,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.3 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.4 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

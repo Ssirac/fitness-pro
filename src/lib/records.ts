@@ -1,14 +1,16 @@
 import type { AppState } from "../types";
+import { doneSets } from "./sets";
 
-export interface Perf { weight: number; reps: number | null; wk: string; at: number; }
+export interface Perf { weight: number; reps: number | null; minReps: number | null; wk: string; at: number; }
 
 /** All completed logs for one exercise, newest first. `skip` = "week|slotKey" to ignore. */
-function entries(s: AppState, exId: string, skip?: string): Perf[] {
+export function entries(s: AppState, exId: string, skip?: string): Perf[] {
   const out: Perf[] = [];
   for (const [wk, week] of Object.entries(s.logs)) {
     for (const [key, l] of Object.entries(week)) {
       if (!key.endsWith(":" + exId) || !l.done || !l.weight || `${wk}|${key}` === skip) continue;
-      out.push({ weight: l.weight, reps: l.reps, wk, at: l.at ?? Date.parse(wk) });
+      const reps = doneSets(l).map(x => x.r ?? 0);
+      out.push({ weight: l.weight, reps: l.reps, minReps: reps.length ? Math.min(...reps) : l.reps, wk, at: l.at ?? Date.parse(wk) });
     }
   }
   return out.sort((a, b) => b.at - a.at);

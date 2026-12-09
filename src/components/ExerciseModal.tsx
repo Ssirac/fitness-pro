@@ -3,6 +3,7 @@ import { AlertTriangle, ListChecks, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Exercise } from "../types";
 import ExerciseImage from "./ExerciseImage";
+import ExerciseHistory from "./ExerciseHistory";
 
 export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; onClose: () => void }) {
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
                 <h3 className="mb-2 flex items-center gap-2 font-bold text-amber-400"><AlertTriangle size={18} /> Tipik səhvlər</h3>
                 <ul className="space-y-1.5 text-sm text-mut">{ex.mistakes.map(m => <li key={m} className="flex gap-2"><span className="text-amber-400">•</span>{m}</li>)}</ul>
               </section>
+              <ExerciseHistory exId={ex.id} />
               <p className="text-[11px] text-mut">Şəkil: {ex.source === "repdb" ? <>Exercise data by <a className="underline" href="https://repdb.co" target="_blank" rel="noopener noreferrer">RepDB (repdb.co)</a></> : <>free-exercise-db (ictimai domen)</>}</p>
             </div>
           </motion.div>

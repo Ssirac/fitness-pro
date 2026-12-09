@@ -1,4 +1,5 @@
 import type { AppState, DayPlan, Log, PlanItem } from "../types";
+import { doneSets, logVolume } from "./sets";
 import { BASE, EXTRA_DAY, EXTRA_ID, PROGRAM } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 
@@ -39,13 +40,13 @@ export function weekDone(s: AppState, wk: string): DoneSet[] {
     const plan = session === EXTRA_ID
       ? EXTRA_DAY.items.find(i => i.uid === item)
       : BASE.find(b => b.id === session.split("~")[0])?.items[Number(item)];
-    out.push({ ...l, exId, session, sets: l.sets ?? plan?.sets ?? 1 });
+    out.push({ ...l, exId, session, sets: doneSets(l).length || (l.sets ?? plan?.sets ?? 1) });
   });
   return out;
 }
 
 export const weekVolume = (s: AppState, wk: string): number =>
-  Math.round(weekDone(s, wk).reduce((v, l) => v + (l.weight && l.reps ? l.weight * l.reps * l.sets : 0), 0));
+  Math.round(weekDone(s, wk).reduce((v, l) => v + logVolume(l, l.sets), 0));
 
 /** Last N week keys ending with the current week. */
 export function recentWeeks(n: number): string[] {

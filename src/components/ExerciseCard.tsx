@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Check, Info, Link2, Link2Off, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Link2, Link2Off, NotebookPen, Trophy } from "lucide-react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import type { DayPlan, Exercise, PlanItem } from "../types";
 import { useStore } from "../store";
@@ -7,6 +8,9 @@ import ExerciseImage from "./ExerciseImage";
 import { useRest } from "../rest";
 import { bestWeight, lastPerformance } from "../lib/records";
 import { isTimed } from "../lib/kind";
+import { doneSets, emptySet, topReps, updateSet } from "../lib/sets";
+import SetRows from "./SetRows";
+import type { SetEntry } from "../types";
 
 interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk: string; onOpen: (id: string) => void; onRemove?: () => void; onMove?: (dir: -1 | 1) => void; ssLabel?: string; canLink?: boolean; linked?: boolean; onLink?: () => void; restOnDone?: boolean; }
 const num = (v: string): number | null => { const n = parseFloat(v.replace(",", ".")); return v.trim() === "" || isNaN(n) || n < 0 ? null : n; };
@@ -14,6 +18,8 @@ const num = (v: string): number | null => { const n = parseFloat(v.replace(",", 
 export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemove, onMove, ssLabel, canLink, linked, onLink, restOnDone = true }: Props) {
   const { state, dispatch } = useStore();
   const rest = useRest();
+  const [showSets, setShowSets] = useState(false), [showNote, setShowNote] = useState(false);
+  const note = state.notes[ex.id] ?? "";
   const log = getLog(state, wk, day.id, ex.id, ik(item, index));
   const key = slot(day.id, ex.id, ik(item, index));
   const def = state.weights[ex.id];
@@ -24,8 +30,18 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
   const timed = isTimed(ex.group);
   const patch = (p: Partial<typeof log>) => dispatch({ t: "patchLog", wk, key, patch: p });
 
+  const top = topReps(item.reps);
+  const stepUp = !timed && !!last && !!top && (last.minReps ?? 0) >= top;
+  const onSet = (i: number, change: Partial<SetEntry>) => {
+    const next = updateSet(log, i, change, item.sets, Date.now());
+    patch(next);
+    if (next.weight) dispatch({ t: "setWeight", exId: ex.id, v: next.weight });
+    // rest after every finished set; inside a superset only the last exercise of the group rests
+    if (change.done && state.prefs.autoRest && restOnDone) rest.start(restSec);
+  };
+
   const toggle = () => {
-    if (log.done) return patch({ done: false });
+    if (log.done) return patch({ done: false, ...(log.detail ? { detail: log.detail.map(x => ({ ...x, done: false })) } : {}) });
     patch({ done: true, at: Date.now(), sets: item.sets, weight: log.weight ?? def ?? null });
     if (state.prefs.autoRest && restOnDone) rest.start(restSec);
   };
@@ -55,6 +71,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
           {best > 0 && <span>Rekord: <b className="text-tx">{best} kq</b></span>}
           {isPR && <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 font-bold text-amber-400"><Trophy size={12} /> Yeni rekord!</span>}
         </div>}
+        {stepUp && <p className="rounded-xl bg-emerald-500/15 px-3 py-2 text-[11px] font-semibold text-emerald-400">Keçən dəfə hədəfin yuxarı həddinə çatdın — texnika düzgündürsə {last!.weight + 2.5} kq sına.</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-1.5 text-[11px] text-mut">İstirahət
             <select value={restSec ?? ""} onChange={e => dispatch({ t: "setRest", exId: ex.id, sec: e.target.value ? +e.target.value : null })} aria-label={`${ex.name} istirahət müddəti`}
@@ -82,6 +99,14 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
             <Check size={20} />
           </button>
         </div>
+        <div className="flex gap-2">
+          {!timed && <button onClick={() => setShowSets(v => !v)} aria-expanded={showSets} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-card2 py-2 text-[11px] font-semibold text-mut hover:text-tx">
+            <ChevronDown size={14} className={showSets ? "rotate-180" : ""} /> Set-set qeyd{doneSets(log).length ? ` · ${doneSets(log).length}/${item.sets}` : ""}</button>}
+          <button onClick={() => setShowNote(v => !v)} aria-expanded={showNote} className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-card2 py-2 text-[11px] font-semibold hover:text-tx ${note ? "text-acc2" : "text-mut"}`}>
+            <NotebookPen size={14} /> {note ? "Qeydim" : "Qeyd əlavə et"}</button>
+        </div>
+        {showSets && !timed && <SetRows rows={Array.from({ length: item.sets }, (_, i) => log.detail?.[i] ?? emptySet())} weight={log.weight ?? def} name={ex.name} onSet={onSet} />}
+        {showNote && <textarea value={note} maxLength={300} rows={2} aria-label={`${ex.name} üçün qeyd`} placeholder="məs. oturacaq 4-cü pillə, dar tutuş" onChange={e => dispatch({ t: "setNote", exId: ex.id, text: e.target.value })} className="w-full rounded-xl border border-line bg-card2 px-3 py-2 text-sm text-tx" />}
       </div>
     </motion.article>
   );

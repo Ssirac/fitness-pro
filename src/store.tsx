@@ -29,6 +29,7 @@ type Action =
   | { t: "replaceAll"; state: AppState }
   | { t: "toggleFav"; exId: string }
   | { t: "setSchedule"; schedule: Record<string, WorkoutId> }
+  | { t: "setNote"; exId: string; text: string }
   | { t: "resetAll" };
 
 export function reducer(s: AppState, a: Action): AppState {
@@ -81,6 +82,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case "setBody": { const b = { ...s.body }; if (a.entry === null) delete b[a.date]; else b[a.date] = a.entry; return { ...s, body: b }; }
     case "toggleFav": return { ...s, favs: s.favs.includes(a.exId) ? s.favs.filter(x => x !== a.exId) : [...s.favs, a.exId] };
     case "setSchedule": return Object.keys(a.schedule).length ? { ...s, schedule: a.schedule } : s; // keep at least one day
+    case "setNote": { const n = { ...s.notes }; if (a.text) n[a.exId] = a.text.slice(0, 300); else delete n[a.exId]; return { ...s, notes: n }; }
     case "replaceAll": return a.state;
     case "resetAll": return structuredClone(DEFAULT);
   }

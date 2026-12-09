@@ -2,7 +2,7 @@ import type { AppState, BodyEntry, PlanItem, WorkoutId } from "../types";
 import { DEFAULT_SCHEDULE, WORKOUT_IDS } from "../data/program";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [], schedule: { ...DEFAULT_SCHEDULE },
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [], notes: {}, schedule: { ...DEFAULT_SCHEDULE },
   prefs: { name: "", theme: "dark", animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
@@ -43,7 +43,8 @@ export function normalize(o: unknown): AppState {
       const w: AppState["logs"][string] = {};
       for (const [k, l] of Object.entries(week)) {
         if (!isObj(l)) continue;
-        w[k] = { done: l.done === true, weight: num(l.weight) ?? null, reps: num(l.reps) ?? null, ...(typeof l.at === "number" && l.at > 0 && l.at < 1e14 ? { at: l.at } : {}), ...(typeof l.sets === "number" && l.sets >= 1 && l.sets <= 10 ? { sets: Math.round(l.sets) } : {}) };
+        w[k] = { done: l.done === true, weight: num(l.weight) ?? null, reps: num(l.reps) ?? null, ...(typeof l.at === "number" && l.at > 0 && l.at < 1e14 ? { at: l.at } : {}), ...(typeof l.sets === "number" && l.sets >= 1 && l.sets <= 10 ? { sets: Math.round(l.sets) } : {}),
+          ...(Array.isArray(l.detail) ? { detail: l.detail.slice(0, 10).map(x => { const e = isObj(x) ? x : {}; return { w: num(e.w) ?? null, r: num(e.r) ?? null, done: e.done === true }; }) } : {}) };
       }
       s.logs[wk] = w;
     }
@@ -80,6 +81,7 @@ export function normalize(o: unknown): AppState {
     }
   }
   if (Array.isArray(o.favs)) s.favs = [...new Set(o.favs.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 40))].slice(0, 500);
+  if (isObj(o.notes)) for (const [k, v] of Object.entries(o.notes)) if (typeof v === "string" && v.trim() && k.length <= 40) s.notes[k] = v.slice(0, 300);
   if (isObj(o.schedule)) {
     const days = Object.entries(o.schedule).filter(([d, id]) => /^[0-6]$/.test(d) && WORKOUT_IDS.includes(id as WorkoutId)) as [string, WorkoutId][];
     if (days.length) s.schedule = Object.fromEntries(days);

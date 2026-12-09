@@ -28,7 +28,8 @@ export interface DayPlan {
   items: PlanItem[];
 }
 
-export interface Log { done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
+export interface SetEntry { w: number | null; r: number | null; done: boolean; }
+export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
 export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 export interface AppState {
@@ -40,6 +41,7 @@ export interface AppState {
   templates: Record<string, Template>;       // saved extra-workout templates
   body: Record<string, BodyEntry>;           // ISO date -> measurements
   schedule: Record<string, WorkoutId>;       // weekday (0 = Monday) -> workout
+  notes: Record<string, string>;             // personal note per exercise
   favs: string[];                            // favourite exercise ids
   prefs: Prefs;
 }
