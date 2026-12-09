@@ -1,0 +1,42 @@
+export type Muscle = "Sinə" | "Çiyin" | "Biceps" | "Triceps" | "Kürək" | "Ayaq" | "Qarın";
+export type Source = "free-exercise-db" | "repdb";
+
+export interface Exercise {
+  id: string;
+  name: string;
+  group: Muscle;
+  target: string;
+  secondary: string[];
+  equipment: string;
+  frames: [string, string];
+  source: Source;
+  instructions: string[];
+  mistakes: string[];
+}
+
+export interface PlanItem { uid?: string; exId: string; sets: number; reps: string; section: "main" | "abs"; ss?: string; /* superset tag */ }
+export interface Template { id: string; name: string; items: PlanItem[]; }
+export interface DayPlan {
+  id: "mon" | "wed" | "fri";
+  weekday: number; // 0 = Monday
+  label: string;
+  name: string;
+  focus: string;
+  groups: Muscle[];
+  items: PlanItem[];
+}
+
+export interface Log { done: boolean; weight: number | null; reps: number | null; at?: number; }
+export interface Prefs { name: string; theme: "dark" | "light"; weeklyGoal: number; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; }
+export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
+export interface AppState {
+  logs: Record<string, Record<string, Log>>; // weekKey -> "day:exercise" -> Log
+  weights: Record<string, number>;           // last/default weight per exercise
+  custom: Record<string, PlanItem[]>;        // user-added exercises per day id
+  restBy: Record<string, number>;            // per-exercise rest seconds
+  mainSS: Record<string, Record<string, string>>; // main-program superset tags: dayId -> item index -> tag
+  templates: Record<string, Template>;       // saved extra-workout templates
+  body: Record<string, BodyEntry>;           // ISO date -> measurements
+  prefs: Prefs;
+}
+export type Page = "dashboard" | "workout" | "gallery" | "library" | "progress" | "settings";

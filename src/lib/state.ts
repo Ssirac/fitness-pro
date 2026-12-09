@@ -1,0 +1,92 @@
+import type { AppState, BodyEntry, PlanItem } from "../types";
+
+export const DEFAULT: AppState = {
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {},
+  prefs: { name: "", theme: "dark", weeklyGoal: 3, animate: true, restSeconds: 60, autoRest: true, restSound: true }
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const num = (v: unknown): number | undefined => (typeof v === "number" && isFinite(v) && v >= 0 && v < 10000 ? v : undefined);
+
+function cleanItems(list: unknown[]): PlanItem[] {
+  return list.filter(isObj).filter(i => typeof i.exId === "string" && typeof i.uid === "string")
+    .map(i => ({ uid: String(i.uid), exId: String(i.exId), sets: Math.min(10, Math.max(1, Math.round(num(i.sets) ?? 3))), reps: String(i.reps ?? "10").slice(0, 14), section: i.section === "abs" ? "abs" as const : "main" as const,
+      ...(typeof i.ss === "string" && i.ss ? { ss: i.ss.slice(0, 40) } : {}) }));
+}
+/** A superset needs at least two members; drop tags that have only one. */
+export function tidy(list: PlanItem[]): PlanItem[] {
+  const n: Record<string, number> = {};
+  list.forEach(i => { if (i.ss) n[i.ss] = (n[i.ss] ?? 0) + 1; });
+  return list.map(i => (i.ss && n[i.ss] < 2 ? (({ ss: _ss, ...r }) => r)(i) : i));
+}
+
+/** Link/unlink item i with i+1 in a list of superset tags (shared by main and extra days). */
+export function toggleLink(tags: (string | undefined)[], i: number, mk: (j: number) => string): (string | undefined)[] {
+  const t = [...tags];
+  if (i < 0 || i >= t.length - 1) return t;
+  const cur = t[i], nx = t[i + 1];
+  if (cur && cur === nx) { const fresh = mk(i + 1); for (let j = i + 1; j < t.length; j++) if (t[j] === cur) t[j] = fresh; }
+  else { const tag = cur ?? nx ?? mk(i); t[i] = tag; t[i + 1] = tag; }
+  const n: Record<string, number> = {};
+  t.forEach(x => { if (x) n[x] = (n[x] ?? 0) + 1; });
+  return t.map(x => (x && n[x] < 2 ? undefined : x));
+}
+
+/** Turns untrusted JSON (localStorage or an imported file) into a valid AppState. */
+export function normalize(o: unknown): AppState {
+  const s = structuredClone(DEFAULT);
+  if (!isObj(o)) return s;
+  if (isObj(o.logs)) {
+    for (const [wk, week] of Object.entries(o.logs)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(wk) || !isObj(week)) continue;
+      const w: AppState["logs"][string] = {};
+      for (const [k, l] of Object.entries(week)) {
+        if (!isObj(l)) continue;
+        w[k] = { done: l.done === true, weight: num(l.weight) ?? null, reps: num(l.reps) ?? null, ...(num(l.at) !== undefined ? { at: num(l.at) } : {}) };
+      }
+      s.logs[wk] = w;
+    }
+  }
+  if (isObj(o.weights)) for (const [k, v] of Object.entries(o.weights)) { const n = num(v); if (n !== undefined) s.weights[k] = n; }
+  if (isObj(o.restBy)) for (const [k, v] of Object.entries(o.restBy)) { const n = num(v); if (n !== undefined && n >= 5 && n <= 600) s.restBy[k] = n; }
+  if (isObj(o.custom)) {
+    for (const [d, list] of Object.entries(o.custom)) {
+      if (!Array.isArray(list)) continue;
+      s.custom[d] = tidy(cleanItems(list));
+    }
+  }
+  if (isObj(o.mainSS)) {
+    for (const [d, m] of Object.entries(o.mainSS)) {
+      if (!isObj(m)) continue;
+      const r: Record<string, string> = {};
+      for (const [i, t] of Object.entries(m)) if (/^d{1,2}$/.test(i) && typeof t === "string" && t) r[i] = t.slice(0, 40);
+      if (Object.keys(r).length) s.mainSS[d.slice(0, 20)] = r;
+    }
+  }
+  if (isObj(o.templates)) {
+    for (const [id, t] of Object.entries(o.templates)) {
+      if (!isObj(t) || typeof t.name !== "string" || !Array.isArray(t.items)) continue;
+      const items = tidy(cleanItems(t.items));
+      if (items.length) s.templates[id.slice(0, 40)] = { id: id.slice(0, 40), name: t.name.slice(0, 40) || "Şablon", items };
+    }
+  }
+  if (isObj(o.body)) {
+    for (const [d, e] of Object.entries(o.body)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !isObj(e)) continue;
+      const b: BodyEntry = {};
+      (["weight", "chest", "waist", "arm", "thigh"] as const).forEach(k => { const n = num(e[k]); if (n !== undefined) b[k] = n; });
+      if (Object.keys(b).length) s.body[d] = b;
+    }
+  }
+  if (isObj(o.prefs)) {
+    const p = o.prefs;
+    if (typeof p.name === "string") s.prefs.name = p.name.slice(0, 24);
+    if (p.theme === "light" || p.theme === "dark") s.prefs.theme = p.theme;
+    if (p.weeklyGoal === 1 || p.weeklyGoal === 2 || p.weeklyGoal === 3) s.prefs.weeklyGoal = p.weeklyGoal;
+    if (typeof p.animate === "boolean") s.prefs.animate = p.animate;
+    if (typeof p.autoRest === "boolean") s.prefs.autoRest = p.autoRest;
+    if (typeof p.restSound === "boolean") s.prefs.restSound = p.restSound;
+    const r = num(p.restSeconds); if (r !== undefined && r >= 5 && r <= 600) s.prefs.restSeconds = r;
+  }
+  return s;
+}

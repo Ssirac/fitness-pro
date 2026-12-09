@@ -1,0 +1,118 @@
+import { motion } from "framer-motion";
+import { Activity, CalendarCheck, CheckCircle2, Flame, Play, Trophy } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
+import { EX_MAP } from "../data/exercises";
+import { useStore } from "../store";
+import { completedDays, currentDay, dayStats, history, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
+import ExerciseImage from "../components/ExerciseImage";
+import ProgressRing from "../components/ProgressRing";
+import StatCard from "../components/StatCard";
+
+export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => void }) {
+  const { state } = useStore();
+  const wk = weekKey(), ws = weekStats(state, wk), { day, isToday } = currentDay(), ds = dayStats(state, wk, day);
+  const freq = muscleFrequency(), maxSets = Math.max(...freq.map(f => f.sets));
+  const weeks = recentWeeks(6).map(w => ({ w: w.slice(5), pct: weekStats(state, w).pct }));
+  const hist = history(state).slice(0, 4);
+  const name = state.prefs.name.trim();
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <p className="text-sm text-mut">{name ? `Xoş gəldin, ${name}` : "Xoş gəldin"}</p>
+        <h1 className="grad-text text-4xl font-black tracking-tight sm:text-5xl">FITNESS PRO</h1>
+        <p className="mt-1 text-mut">Həftəlik məşq proqramın</p>
+      </header>
+
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-3xl border border-acc/40 bg-gradient-to-br from-[#2a1260] via-card to-card">
+        <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1.2fr_1fr]">
+          <div className="flex flex-col">
+            <span className="w-fit rounded-full bg-acc/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-acc2">{isToday ? "Bu gün" : "Növbəti məşq"} · {day.name} · {day.label}</span>
+            <h2 className="mt-3 text-3xl font-extrabold">{day.focus}</h2>
+            <p className="mt-1 text-sm text-mut">{day.items.length} hərəkət · {day.items.reduce((s, i) => s + i.sets, 0)} set</p>
+            <div className="mt-5 flex items-center gap-5">
+              <ProgressRing value={ds.pct} size={96} stroke={8} label="hazır" />
+              <div className="text-sm text-mut"><b className="text-xl text-tx">{ds.done}/{ds.total}</b><br />hərəkət tamamlandı</div>
+            </div>
+            <button onClick={() => onOpenDay(day.id)} className="mt-6 flex w-fit items-center gap-2 rounded-2xl btn-grad px-6 py-3.5 font-bold transition hover:scale-[1.02]">
+              <Play size={18} fill="currentColor" /> {ds.done === 0 ? "Məşqə başla" : ds.done === ds.total ? "Məşqə bax" : "Məşqə davam et"}
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2 self-center md:grid-cols-2">
+            {day.items.slice(0, 4).map(it => <ExerciseImage key={it.exId} ex={EX_MAP[it.exId]} className="rounded-xl" />)}
+          </div>
+        </div>
+      </motion.section>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard icon={CheckCircle2} label="Tamamlanan hərəkət" value={`${ws.done}/${ws.total}`} hint="bu həftə" />
+        <StatCard icon={Activity} label="Həftəlik irəliləyiş" value={`${ws.pct}%`} />
+        <StatCard icon={Trophy} label="Bitən məşq" value={`${completedDays(state, wk)}/${state.prefs.weeklyGoal}`} hint="həftəlik hədəf" />
+        <StatCard icon={Flame} label="Qaldırılan həcm" value={`${weekVolume(state, wk).toLocaleString()} kq`} hint="çəki × təkrar × set" />
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-lg font-bold">Həftəlik cədvəl</h2>
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-3">
+          {WEEKDAYS.map((n, i) => {
+            const p = PROGRAM.find(d => d.weekday === i), st = p ? dayStats(state, wk, p) : null, today = i === todayIdx();
+            const body = (
+              <>
+                <div className="text-[10px] font-bold uppercase tracking-wider sm:text-xs">{WEEKDAYS_SHORT[i]}</div>
+                <div className="mt-2 text-[10px] leading-tight sm:text-xs">{p ? p.label : "İstirahət"}</div>
+                {st && <div className="mx-auto mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${st.pct}%` }} /></div>}
+              </>
+            );
+            const cls = `relative rounded-2xl border p-2 text-center transition sm:p-3 ${p ? "border-acc/50 bg-acc/10 hover:bg-acc/20" : "border-line bg-card text-mut"} ${today ? "ring-2 ring-acc2" : ""}`;
+            return p ? <button key={n} onClick={() => onOpenDay(p.id)} className={cls} aria-label={`${n}: ${p.focus}`}>{body}</button> : <div key={n} className={cls}>{body}</div>;
+          })}
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-line bg-card p-5">
+          <h2 className="mb-1 text-lg font-bold">Əzələ qrupu tezliyi</h2>
+          <p className="mb-4 text-xs text-mut">Həftədə məşq günü · həftəlik set</p>
+          <ul className="space-y-3">
+            {freq.map(f => (
+              <li key={f.group}>
+                <div className="mb-1 flex justify-between text-sm"><span className="font-semibold">{f.group}</span><span className="text-mut">{f.days}×/həftə · {f.sets} set</span></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-card2"><motion.div initial={{ width: 0 }} animate={{ width: `${(f.sets / maxSets) * 100}%` }} transition={{ duration: .7 }} className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" /></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border border-line bg-card p-5">
+          <h2 className="mb-4 text-lg font-bold">Həftəlik tamamlanma</h2>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={weeks} margin={{ left: -20, right: 8, top: 5 }}>
+                <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#A855F7" stopOpacity={.6} /><stop offset="1" stopColor="#9333EA" stopOpacity={0} /></linearGradient></defs>
+                <CartesianGrid stroke="var(--line)" vertical={false} />
+                <XAxis dataKey="w" stroke="var(--mut)" fontSize={11} tickLine={false} /><YAxis domain={[0, 100]} stroke="var(--mut)" fontSize={11} tickLine={false} unit="%" />
+                <Tooltip contentStyle={{ background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12 }} formatter={(v) => [`${v}%`, "Tamamlandı"]} labelFormatter={l => `${l} həftəsi`} />
+                <Area type="monotone" dataKey="pct" stroke="#A855F7" strokeWidth={3} fill="url(#ag)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      </div>
+
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><CalendarCheck size={20} className="text-acc2" /> Son məşqlər</h2>
+        {hist.length === 0 ? <p className="text-sm text-mut">Hələ məşq qeydə alınmayıb. Tarixçəni başlatmaq üçün bir hərəkəti tamamla.</p> : (
+          <ul className="divide-y divide-line">
+            {hist.map(h => (
+              <li key={h.wk + h.day.id} className="flex items-center justify-between py-3 text-sm">
+                <div><div className="font-semibold">{h.day.name} · {h.day.focus}</div><div className="text-xs text-mut">{h.date.toLocaleDateString("az-AZ", { day: "numeric", month: "short", year: "numeric" })}</div></div>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.stats.done}/{h.stats.total}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

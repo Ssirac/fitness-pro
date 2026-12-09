@@ -1,0 +1,86 @@
+import { ArrowDown, ArrowUp, Check, Info, Link2, Link2Off, Trophy } from "lucide-react";
+import { motion } from "framer-motion";
+import type { DayPlan, Exercise, PlanItem } from "../types";
+import { useStore } from "../store";
+import { getLog, ik, slot } from "../lib/progress";
+import ExerciseImage from "./ExerciseImage";
+import { useRest } from "../rest";
+import { bestWeight, lastPerformance } from "../lib/records";
+
+interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk: string; onOpen: (id: string) => void; onRemove?: () => void; onMove?: (dir: -1 | 1) => void; ssLabel?: string; canLink?: boolean; linked?: boolean; onLink?: () => void; restOnDone?: boolean; }
+const num = (v: string): number | null => { const n = parseFloat(v.replace(",", ".")); return v.trim() === "" || isNaN(n) || n < 0 ? null : n; };
+
+export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemove, onMove, ssLabel, canLink, linked, onLink, restOnDone = true }: Props) {
+  const { state, dispatch } = useStore();
+  const rest = useRest();
+  const log = getLog(state, wk, day.id, ex.id, ik(item, index));
+  const key = slot(day.id, ex.id, ik(item, index));
+  const def = state.weights[ex.id];
+  const skip = `${wk}|${key}`;
+  const last = lastPerformance(state, ex.id, skip), best = bestWeight(state, ex.id, skip);
+  const isPR = log.done && !!log.weight && best > 0 && log.weight > best;
+  const restSec = state.restBy[ex.id];
+  const patch = (p: Partial<typeof log>) => dispatch({ t: "patchLog", wk, key, patch: p });
+
+  const toggle = () => {
+    if (log.done) return patch({ done: false });
+    patch({ done: true, at: Date.now(), weight: log.weight ?? def ?? null });
+    if (state.prefs.autoRest && restOnDone) rest.start(restSec);
+  };
+  const onWeight = (v: string) => { const n = num(v); patch({ weight: n }); dispatch({ t: "setWeight", exId: ex.id, v: n }); };
+
+  return (
+    <motion.article layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index * 0.04, 0.3) }}
+      className={`group overflow-hidden rounded-2xl border bg-card transition-colors ${log.done ? "border-acc/70" : "border-line hover:border-acc/40"}`}>
+      <button onClick={() => onOpen(ex.id)} className="relative block w-full text-left" aria-label={`${ex.name} haqqında ətraflı`}>
+        <ExerciseImage ex={ex} className="w-full" />
+        {ssLabel && <span className="absolute bottom-3 left-3 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-black">Superset {ssLabel}</span>}
+        <span className="absolute left-3 top-3 grid h-7 min-w-7 place-items-center rounded-full bg-black/70 px-2 text-xs font-bold text-acc2">{index + 1}</span>
+        <span className="absolute right-3 top-3 rounded-full btn-grad px-3 py-1 text-xs font-bold">{item.sets} × {item.reps}</span>
+        <span className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white opacity-90"><Info size={16} /></span>
+        {log.done && <span className="absolute inset-0 grid place-items-center bg-acc/25"><span className="grid h-14 w-14 place-items-center rounded-full btn-grad"><Check size={30} /></span></span>}
+      </button>
+      <div className="space-y-3 p-4">
+        <div>
+          <h3 className="font-bold leading-tight">{ex.name}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="rounded-full bg-acc/20 px-2 py-0.5 font-semibold text-acc2">{ex.target}</span>
+            <span className="text-mut">{ex.equipment}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-mut" aria-live="polite">
+          {last ? <span>Keçən: <b className="text-tx">{last.weight} kq{last.reps ? ` × ${last.reps}` : ""}</b></span> : <span>İlk dəfədir</span>}
+          {best > 0 && <span>Rekord: <b className="text-tx">{best} kq</b></span>}
+          {isPR && <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 font-bold text-amber-400"><Trophy size={12} /> Yeni rekord!</span>}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-1.5 text-[11px] text-mut">İstirahət
+            <select value={restSec ?? ""} onChange={e => dispatch({ t: "setRest", exId: ex.id, sec: e.target.value ? +e.target.value : null })} aria-label={`${ex.name} istirahət müddəti`}
+              className="rounded-lg border border-line bg-card2 px-2 py-1 text-[11px] text-tx">
+              <option value="">standart</option>{[30, 45, 60, 90, 120, 180].map(n => <option key={n} value={n}>{n >= 120 ? n / 60 + " dəq" : n + " san"}</option>)}</select></label>
+          <div className="flex items-center gap-2">
+            {onMove && <><button onClick={() => onMove(-1)} aria-label={`${ex.name} yuxarı`} className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-card2 text-mut hover:text-tx"><ArrowUp size={14} /></button>
+              <button onClick={() => onMove(1)} aria-label={`${ex.name} aşağı`} className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-card2 text-mut hover:text-tx"><ArrowDown size={14} /></button></>}
+            {onLink && canLink && <button onClick={onLink} aria-pressed={linked} aria-label={linked ? `${ex.name} növbəti hərəkətlə superset-i ayır` : `${ex.name} növbəti hərəkətlə superset et`}
+              className={`flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold ${linked ? "border-amber-400/60 bg-amber-400/15 text-amber-400" : "border-line bg-card2 text-mut hover:text-tx"}`}>{linked ? <Link2Off size={13} /> : <Link2 size={13} />}{linked ? "Ayır" : "Superset"}</button>}
+            {onRemove && <button onClick={onRemove} className="text-xs font-semibold text-red-400 hover:underline">Çıxar</button>}
+          </div>
+        </div>
+        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+          <label className="text-[11px] text-mut">Çəki (kq)
+            <input type="number" inputMode="decimal" min={0} step={0.5} value={log.weight ?? ""} placeholder={def !== undefined ? String(def) : "—"}
+              onChange={e => onWeight(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2 text-sm font-semibold text-tx" />
+          </label>
+          <label className="text-[11px] text-mut">{ex.id === "plank" ? "Saniyə" : "Təkrar / set"}
+            <input type="number" inputMode="numeric" min={0} step={1} value={log.reps ?? ""} placeholder="—"
+              onChange={e => patch({ reps: num(e.target.value) })} className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2 text-sm font-semibold text-tx" />
+          </label>
+          <button onClick={toggle} role="checkbox" aria-checked={log.done} aria-label={`${ex.name} tamamlandı kimi işarələ`}
+            className={`grid h-[42px] w-[42px] place-items-center rounded-xl border transition ${log.done ? "btn-grad border-transparent" : "border-line bg-card2 text-mut hover:border-acc"}`}>
+            <Check size={20} />
+          </button>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
