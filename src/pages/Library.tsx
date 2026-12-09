@@ -44,6 +44,9 @@ function AddSheet({ ex, onClose, onAdded }: { ex: Exercise; onClose: () => void;
 export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   const { dispatch } = useStore();
   const [q, setQ] = useState(""), [g, setG] = useState("Hamısı");
+  const PAGE = g === "Hamısı" ? 8 : 20; // fewer cards per section in the overview keeps the page light
+  const [shown, setShown] = useState<Record<string, number>>({});
+  useEffect(() => setShown({}), [q, g]);
   const [adding, setAdding] = useState<Exercise | null>(null);
   const [toast, setToast] = useState("");
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2800); return () => clearTimeout(t); }, [toast]);
@@ -63,9 +66,9 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
       </div>
 
       {groups.length === 0 && <p className="rounded-2xl border border-dashed border-line p-10 text-center text-mut">Axtarışa uyğun hərəkət tapılmadı.</p>}
-      {groups.map(({ m, list }) => (
+      {groups.map(({ m, list: full }) => { const n = shown[m] ?? PAGE, list = full.slice(0, n); return (
         <section key={m} aria-labelledby={`g-${m}`}>
-          <h2 id={`g-${m}`} className="mb-3 flex items-center gap-3 text-xl font-extrabold"><span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-acc to-acc2" />{m}<span className="rounded-full bg-card2 px-2.5 py-0.5 text-xs font-semibold text-mut">{list.length}</span></h2>
+          <h2 id={`g-${m}`} className="mb-3 flex items-center gap-3 text-xl font-extrabold"><span className="h-6 w-1.5 rounded-full bg-gradient-to-b from-acc to-acc2" />{m}<span className="rounded-full bg-card2 px-2.5 py-0.5 text-xs font-semibold text-mut">{full.length}</span></h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map(e => {
               const it = mine(e.id);
@@ -87,8 +90,14 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
               );
             })}
           </div>
+          {full.length > n && (
+            <div className="mt-5 flex justify-center">
+              <button onClick={() => setShown(s => ({ ...s, [m]: n + PAGE }))} className="rounded-2xl border border-acc/50 bg-acc/10 px-6 py-3 text-sm font-bold text-acc2 transition hover:bg-acc/25">
+                Daha çox göstər (+{Math.min(PAGE, full.length - n)}) · {full.length - n} qalıb</button>
+            </div>
+          )}
         </section>
-      ))}
+      ); })}
 
       <AnimatePresence>{adding && <AddSheet key={adding.id} ex={adding} onClose={() => setAdding(null)} onAdded={setToast} />}</AnimatePresence>
       <AnimatePresence>{toast && (
