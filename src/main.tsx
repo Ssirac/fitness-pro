@@ -6,6 +6,9 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { StoreProvider } from "./store";
 import { RestProvider } from "./rest";
 import "./index.css";
+import { keepStorage } from "./lib/persist";
+
+void keepStorage();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode><ErrorBoundary><StoreProvider><RestProvider><UpdateBanner /><App /></RestProvider></StoreProvider></ErrorBoundary></StrictMode>

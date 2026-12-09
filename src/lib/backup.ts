@@ -24,3 +24,11 @@ export function downloadBackup(state: AppState) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+const backupFile = (state: AppState) => new File([serialize(state)], `fitness-pro-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
+export const canShareBackup = (state: AppState) => typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [backupFile(state)] });
+/** Opens the phone's share sheet (Drive, e-mail, messengers). False if the user cancels. */
+export async function shareBackup(state: AppState): Promise<boolean> {
+  try { await navigator.share({ files: [backupFile(state)], title: "FITNESS PRO ehtiyat nüsxəsi" }); return true; }
+  catch { return false; }
+}
