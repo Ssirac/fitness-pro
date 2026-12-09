@@ -1,5 +1,5 @@
 import type { AppState, DayPlan, Log, PlanItem } from "../types";
-import { EXTRA_DAY, EXTRA_ID, PROGRAM } from "../data/program";
+import { BASE, EXTRA_DAY, EXTRA_ID, PROGRAM } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -28,23 +28,24 @@ export function weekStats(s: AppState, wk: string): Stats {
 }
 export const completedDays = (s: AppState, wk: string) => PROGRAM.filter(d => { const x = dayStats(s, wk, d); return x.total > 0 && x.done === x.total; }).length;
 
-export function weekVolume(s: AppState, wk: string): number {
-  let v = 0;
-  PROGRAM.forEach(day => day.items.forEach((it, i) => {
-    const l = getLog(s, wk, day.id, it.exId, ik(it, i));
-    if (l.done && l.weight && l.reps) v += l.weight * l.reps * it.sets;
-  }));
-  extraDone(s, wk).forEach(l => { if (l.weight && l.reps) v += l.weight * l.reps * l.sets; });
-  return Math.round(v);
+export interface DoneSet extends Log { exId: string; sets: number; session: string; }
+
+/** Every completed entry of a week, read from the logs so that changing the schedule never loses history. */
+export function weekDone(s: AppState, wk: string): DoneSet[] {
+  const out: DoneSet[] = [];
+  Object.entries(s.logs[wk] ?? {}).forEach(([key, l]) => {
+    if (!l.done) return;
+    const [session, item, exId] = key.split(":");
+    const plan = session === EXTRA_ID
+      ? EXTRA_DAY.items.find(i => i.uid === item)
+      : BASE.find(b => b.id === session.split("~")[0])?.items[Number(item)];
+    out.push({ ...l, exId, session, sets: l.sets ?? plan?.sets ?? 1 });
+  });
+  return out;
 }
 
-/** Completed extra-workout entries of a week. Read from the logs so removed items stay in history. */
-export function extraDone(s: AppState, wk: string): (Log & { exId: string; sets: number })[] {
-  return Object.entries(s.logs[wk] ?? {}).filter(([k, l]) => l.done && k.startsWith(EXTRA_ID + ":")).map(([k, l]) => {
-    const [, uid, exId] = k.split(":");
-    return { ...l, exId, sets: l.sets ?? EXTRA_DAY.items.find(i => i.uid === uid)?.sets ?? 1 };
-  });
-}
+export const weekVolume = (s: AppState, wk: string): number =>
+  Math.round(weekDone(s, wk).reduce((v, l) => v + (l.weight && l.reps ? l.weight * l.reps * l.sets : 0), 0));
 
 /** Last N week keys ending with the current week. */
 export function recentWeeks(n: number): string[] {
@@ -56,17 +57,25 @@ export function recentWeeks(n: number): string[] {
 export interface HistoryEntry { wk: string; date: Date; day: DayPlan; stats: Stats; }
 export function history(s: AppState): HistoryEntry[] {
   const out: HistoryEntry[] = [];
-  Object.keys(s.logs).forEach(wk => PROGRAM.forEach(day => {
-    const st = dayStats(s, wk, day);
-    if (st.done > 0) out.push({ wk, date: dateOf(wk, day.weekday), day, stats: st });
-  }));
   Object.keys(s.logs).forEach(wk => {
-    const byDate = new Map<string, { date: Date; n: number }>();
-    extraDone(s, wk).forEach(l => {
-      const date = l.at ? new Date(l.at) : dateOf(wk, 0), key = iso(date);
-      byDate.set(key, { date: new Date(date.getFullYear(), date.getMonth(), date.getDate()), n: (byDate.get(key)?.n ?? 0) + 1 });
+    const bySession = new Map<string, DoneSet[]>();
+    weekDone(s, wk).forEach(l => {
+      // extra work is grouped per calendar day, program work per scheduled session
+      const key = l.session === EXTRA_ID ? `${EXTRA_ID}@${l.at ? iso(new Date(l.at)) : wk}` : l.session;
+      bySession.set(key, [...(bySession.get(key) ?? []), l]);
     });
-    byDate.forEach(({ date, n }) => out.push({ wk, date, day: EXTRA_DAY, stats: mk(n, n) }));
+    bySession.forEach((list, key) => {
+      const extra = key.startsWith(EXTRA_ID);
+      const base = extra ? EXTRA_DAY : BASE.find(b => b.id === key.split("~")[0]);
+      if (!base) return;
+      const at = Math.max(0, ...list.map(l => l.at ?? 0));
+      const when = at ? new Date(at) : dateOf(wk, Math.max(0, base.weekday));
+      out.push({
+        wk, date: new Date(when.getFullYear(), when.getMonth(), when.getDate()),
+        day: extra ? EXTRA_DAY : { ...base, id: key },
+        stats: mk(list.length, extra ? list.length : base.items.length)
+      });
+    });
   });
   return out.sort((a, b) => b.date.getTime() - a.date.getTime());
 }

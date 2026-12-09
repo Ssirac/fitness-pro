@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, Download, ExternalLink, Upload, Moon, RotateCcw, Sun, Trash2 } from "lucide-react";
-import { EXTRA_DAY, PROGRAM } from "../data/program";
+import { BASE, EXTRA_DAY } from "../data/program";
+import ScheduleEditor from "../components/ScheduleEditor";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { weekKey } from "../lib/progress";
@@ -23,7 +24,7 @@ export default function Settings() {
     setMsg({ ok: true, text: "Məlumat bərpa olundu." });
     if (fileRef.current) fileRef.current.value = "";
   };
-  const ids = [...new Set([...PROGRAM, EXTRA_DAY].flatMap(d => d.items.map(i => i.exId)))];
+  const ids = [...new Set([...BASE, EXTRA_DAY].flatMap(d => d.items.map(i => i.exId)))];
   const setW = (id: string, v: string) => { const n = parseFloat(v.replace(",", ".")); dispatch({ t: "setWeight", exId: id, v: v.trim() === "" || isNaN(n) || n < 0 ? null : n }); };
 
   return (
@@ -34,9 +35,6 @@ export default function Settings() {
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="text-sm text-mut">Adın
             <input value={p.name} maxLength={24} onChange={e => dispatch({ t: "prefs", p: { name: e.target.value } })} placeholder="İstəyə bağlı" className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2.5 text-tx" /></label>
-          <label className="text-sm text-mut">Həftəlik hədəf (məşq)
-            <select value={p.weeklyGoal} onChange={e => dispatch({ t: "prefs", p: { weeklyGoal: +e.target.value } })} className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2.5 text-tx">
-              {[1, 2, 3].map(n => <option key={n} value={n}>həftədə {n}</option>)}</select></label>
           <div className="text-sm text-mut">Tema
             <div className="mt-1 grid grid-cols-2 gap-2">
               {(["dark", "light"] as const).map(t => (
@@ -51,6 +49,8 @@ export default function Settings() {
         </div>
       </Card>
 
+
+      <Card title="Məşq günləri"><ScheduleEditor /></Card>
 
       <Card title="Məşq zamanı">
         <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
@@ -112,7 +112,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.2.1 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.3 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

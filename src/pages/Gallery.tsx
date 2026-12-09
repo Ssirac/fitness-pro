@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { motion } from "framer-motion";
 import { EX_MAP, MUSCLES } from "../data/exercises";
-import { PROGRAM } from "../data/program";
+import { BASE } from "../data/program";
 import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
 
 export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   useStore(); // re-render when the program changes
   const [q, setQ] = useState(""), [g, setG] = useState<string>("Hamısı");
-  const ids = [...new Set(PROGRAM.flatMap(d => d.items.map(i => i.exId)))];
+  const ids = [...new Set(BASE.flatMap(d => d.items.map(i => i.exId)))];
   const EXERCISES = ids.map(i => EX_MAP[i]);
   const list = EXERCISES.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment).toLowerCase().includes(q.trim().toLowerCase()));
   return (

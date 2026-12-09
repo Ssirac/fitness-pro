@@ -16,12 +16,12 @@ describe("normalize", () => {
     expect(normalize([])).toEqual(DEFAULT);
   });
   it("drops invalid values and clamps", () => {
-    const s = normalize({ weights: { a: -1, b: 20, c: "x" }, restBy: { a: 2, b: 90 }, prefs: { weeklyGoal: 9, restSeconds: 5000, theme: "pink" },
+    const s = normalize({ weights: { a: -1, b: 20, c: "x" }, restBy: { a: 2, b: 90 }, schedule: { "9": "mon", "1": "legs" }, prefs: { restSeconds: 5000, theme: "pink" },
       logs: { "bad": {}, "2025-01-06": { "mon:0:bench": { done: true, weight: 50, reps: -3 } } },
       custom: { extra: [{ uid: "u1", exId: "bench", sets: 99, reps: "x".repeat(40) }, { exId: "nouid" }] } });
     expect(s.weights).toEqual({ b: 20 });
     expect(s.restBy).toEqual({ b: 90 });
-    expect(s.prefs.weeklyGoal).toBe(3); expect(s.prefs.restSeconds).toBe(60); expect(s.prefs.theme).toBe("dark");
+    expect(Object.keys(s.schedule)).toEqual(["0", "2", "4"]); expect(s.prefs.restSeconds).toBe(60); expect(s.prefs.theme).toBe("dark");
     expect(Object.keys(s.logs)).toEqual(["2025-01-06"]);
     expect(s.logs["2025-01-06"]["mon:0:bench"]).toMatchObject({ done: true, weight: 50, reps: null });
     expect(s.custom.extra).toHaveLength(1);

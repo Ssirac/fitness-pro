@@ -16,8 +16,10 @@ export interface Exercise {
 
 export interface PlanItem { uid?: string; exId: string; sets: number; reps: string; section: "main" | "abs"; ss?: string; /* superset tag */ }
 export interface Template { id: string; name: string; items: PlanItem[]; }
+export type WorkoutId = "mon" | "wed" | "fri";
 export interface DayPlan {
-  id: "mon" | "wed" | "fri";
+  id: string;                    // session id: "mon", or "mon~2" for the 2nd time in a week
+  base: WorkoutId | "extra";     // which workout this session repeats
   weekday: number; // 0 = Monday
   label: string;
   name: string;
@@ -27,7 +29,7 @@ export interface DayPlan {
 }
 
 export interface Log { done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
-export interface Prefs { name: string; theme: "dark" | "light"; weeklyGoal: number; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; }
+export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 export interface AppState {
   logs: Record<string, Record<string, Log>>; // weekKey -> "day:exercise" -> Log
@@ -37,6 +39,7 @@ export interface AppState {
   mainSS: Record<string, Record<string, string>>; // main-program superset tags: dayId -> item index -> tag
   templates: Record<string, Template>;       // saved extra-workout templates
   body: Record<string, BodyEntry>;           // ISO date -> measurements
+  schedule: Record<string, WorkoutId>;       // weekday (0 = Monday) -> workout
   favs: string[];                            // favourite exercise ids
   prefs: Prefs;
 }

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import type { AppState, BodyEntry, Log, PlanItem, Prefs, Template } from "./types";
 import { DEFAULT, normalize, tidy, toggleLink } from "./lib/state";
 import { syncProgram } from "./data/program";
+import type { WorkoutId } from "./types";
 
 const KEY = "fitnesspro.v1";
 
@@ -27,6 +28,7 @@ type Action =
   | { t: "setBody"; date: string; entry: BodyEntry | null }
   | { t: "replaceAll"; state: AppState }
   | { t: "toggleFav"; exId: string }
+  | { t: "setSchedule"; schedule: Record<string, WorkoutId> }
   | { t: "resetAll" };
 
 export function reducer(s: AppState, a: Action): AppState {
@@ -78,6 +80,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case "setRest": { const r = { ...s.restBy }; if (a.sec === null) delete r[a.exId]; else r[a.exId] = a.sec; return { ...s, restBy: r }; }
     case "setBody": { const b = { ...s.body }; if (a.entry === null) delete b[a.date]; else b[a.date] = a.entry; return { ...s, body: b }; }
     case "toggleFav": return { ...s, favs: s.favs.includes(a.exId) ? s.favs.filter(x => x !== a.exId) : [...s.favs, a.exId] };
+    case "setSchedule": return Object.keys(a.schedule).length ? { ...s, schedule: a.schedule } : s; // keep at least one day
     case "replaceAll": return a.state;
     case "resetAll": return structuredClone(DEFAULT);
   }
@@ -88,7 +91,7 @@ const C = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
-  syncProgram(state.custom); // idempotent: rebuild PROGRAM before children render
+  syncProgram(state.custom, state.schedule); // idempotent: rebuild PROGRAM before children render
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } }, [state]);
   useEffect(() => { document.documentElement.classList.toggle("light", state.prefs.theme === "light"); document.documentElement.classList.toggle("dark", state.prefs.theme === "dark"); }, [state.prefs.theme]);
   const v = useMemo(() => ({ state, dispatch }), [state]);

@@ -1,8 +1,9 @@
-import type { AppState, BodyEntry, PlanItem } from "../types";
+import type { AppState, BodyEntry, PlanItem, WorkoutId } from "../types";
+import { DEFAULT_SCHEDULE, WORKOUT_IDS } from "../data/program";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [],
-  prefs: { name: "", theme: "dark", weeklyGoal: 3, animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [], schedule: { ...DEFAULT_SCHEDULE },
+  prefs: { name: "", theme: "dark", animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -79,11 +80,14 @@ export function normalize(o: unknown): AppState {
     }
   }
   if (Array.isArray(o.favs)) s.favs = [...new Set(o.favs.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 40))].slice(0, 500);
+  if (isObj(o.schedule)) {
+    const days = Object.entries(o.schedule).filter(([d, id]) => /^[0-6]$/.test(d) && WORKOUT_IDS.includes(id as WorkoutId)) as [string, WorkoutId][];
+    if (days.length) s.schedule = Object.fromEntries(days);
+  }
   if (isObj(o.prefs)) {
     const p = o.prefs;
     if (typeof p.name === "string") s.prefs.name = p.name.slice(0, 24);
     if (p.theme === "light" || p.theme === "dark") s.prefs.theme = p.theme;
-    if (p.weeklyGoal === 1 || p.weeklyGoal === 2 || p.weeklyGoal === 3) s.prefs.weeklyGoal = p.weeklyGoal;
     if (typeof p.animate === "boolean") s.prefs.animate = p.animate;
     if (typeof p.autoRest === "boolean") s.prefs.autoRest = p.autoRest;
     if (typeof p.restSound === "boolean") s.prefs.restSound = p.restSound;

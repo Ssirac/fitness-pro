@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { EXTRA_DAY, PROGRAM } from "../data/program";
+import { BASE, EXTRA_DAY } from "../data/program";
 import { ALL_EXERCISES as EXERCISES, EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate, fmtMonth } from "../lib/date";
@@ -27,14 +27,13 @@ export default function Progress() {
   const muscle = setsByMuscle(state, weekKey()), top = Math.max(1, ...muscle.map(x => x.sets));
   // only exercises that are in the program or have a logged weight
   const logged = new Set(Object.values(state.logs).flatMap(wkLogs => Object.entries(wkLogs).filter(([, l]) => l.weight).map(([k]) => k.split(":")[2])));
-  PROGRAM.forEach(d => d.items.forEach(it => logged.add(it.exId)));
+  BASE.forEach(d => d.items.forEach(it => logged.add(it.exId)));
 
   // calendar
   const y = cursor.getFullYear(), m = cursor.getMonth();
   const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   const todayIso = iso(new Date());
-  const extraDays = new Set(hist.filter(h => h.day === EXTRA_DAY).map(h => iso(h.date)));
 
   return (
     <div className="space-y-8">
@@ -100,7 +99,8 @@ export default function Progress() {
               if (d === null) return <div key={i} />;
               const date = new Date(y, m, d), wd = (date.getDay() + 6) % 7, plan = planForWeekdayIdx(wd);
               const st = plan ? dayStats(state, weekKey(date), plan) : null;
-              const full = st && st.total > 0 && st.done === st.total, extra = extraDays.has(iso(date)), part = ((st && st.done > 0) || extra) && !full;
+              const done = hist.filter(h => iso(h.date) === iso(date));
+              const full = done.some(h => h.day !== EXTRA_DAY && h.stats.pct === 100), part = done.length > 0 && !full, extra = done.some(h => h.day === EXTRA_DAY);
               return (
                 <div key={i} title={(plan ? `${plan.focus}${st ? ` — ${st.done}/${st.total}` : ""}` : "İstirahət günü") + (extra ? " · əlavə məşq edilib" : "")}
                   className={`grid aspect-square place-items-center rounded-lg border text-sm ${full ? "btn-grad border-transparent font-bold" : part ? "border-acc bg-acc/20" : plan ? "border-acc/40 text-tx" : "border-transparent text-mut"} ${iso(date) === todayIso ? "ring-2 ring-acc2" : ""}`}>{d}</div>

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
+import ScheduleEditor from "../components/ScheduleEditor";
 import { Activity, CalendarCheck, CheckCircle2, Flame, Play, Trophy } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EXTRA_DAY, PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
@@ -12,6 +14,7 @@ import StatCard from "../components/StatCard";
 
 export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => void }) {
   const { state } = useStore();
+  const [editing, setEditing] = useState(false);
   const wk = weekKey(), ws = weekStats(state, wk), { day, isToday } = currentDay(), ds = dayStats(state, wk, day);
   const freq = muscleFrequency(), maxSets = Math.max(...freq.map(f => f.sets));
   const weeks = recentWeeks(6).map(w => ({ w: w.slice(5), pct: weekStats(state, w).pct }));
@@ -49,12 +52,16 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Tamamlanan hərəkət" value={`${ws.done}/${ws.total}`} hint="bu həftə" />
         <StatCard icon={Activity} label="Həftəlik irəliləyiş" value={`${ws.pct}%`} />
-        <StatCard icon={Trophy} label="Bitən məşq" value={`${completedDays(state, wk)}/${state.prefs.weeklyGoal}`} hint="həftəlik hədəf" />
+        <StatCard icon={Trophy} label="Bitən məşq" value={`${completedDays(state, wk)}/${PROGRAM.length}`} hint="bu həftə" />
         <StatCard icon={Flame} label="Qaldırılan həcm" value={`${weekVolume(state, wk).toLocaleString()} kq`} hint="çəki × təkrar × set" />
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">Həftəlik cədvəl</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Həftəlik cədvəl <span className="ml-1 text-sm font-semibold text-mut">· həftədə {PROGRAM.length} dəfə</span></h2>
+          <button onClick={() => setEditing(v => !v)} aria-expanded={editing} className="rounded-xl border border-acc/50 bg-acc/10 px-3 py-2 text-xs font-bold text-acc2 hover:bg-acc/25">{editing ? "Bağla" : "Günləri dəyiş"}</button>
+        </div>
+        {editing && <div className="mb-4 rounded-2xl border border-line bg-card p-4"><ScheduleEditor /></div>}
         <div className="grid grid-cols-7 gap-1.5 sm:gap-3">
           {WEEKDAYS.map((n, i) => {
             const p = PROGRAM.find(d => d.weekday === i), st = p ? dayStats(state, wk, p) : null, today = i === todayIdx();

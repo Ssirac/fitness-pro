@@ -25,7 +25,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const [tplName, setTplName] = useState("");
   useWakeLock(state.prefs.keepAwake);
   const sum = sessionSummary(state, wk, day);
-  const tags = day.items.map((it, i) => (isExtra ? it.ss : state.mainSS[day.id]?.[String(i)]));
+  const tags = day.items.map((it, i) => (isExtra ? it.ss : state.mainSS[day.base]?.[String(i)]));
   const letters = new Map<string, string>();
   tags.forEach(t => { if (t && !letters.has(t)) letters.set(t, String.fromCharCode(65 + letters.size)); });
   const tpls = Object.values(state.templates);
@@ -108,7 +108,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {items.map(({ it, i }) => <ExerciseCard key={`${day.id}-${it.uid ?? i}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
                 ssLabel={tags[i] ? letters.get(tags[i]!) : undefined} canLink={i < day.items.length - 1 && day.items[i + 1].section === it.section} linked={!!tags[i] && tags[i + 1] === tags[i]}
-                onLink={() => dispatch(isExtra ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.id, index: i, count: day.items.length })}
+                onLink={() => dispatch(isExtra ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
                 restOnDone={!tags[i] || tags.lastIndexOf(tags[i]) === i} />)}
             </div>
           </section>
