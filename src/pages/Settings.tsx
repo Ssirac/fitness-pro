@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, Download, ExternalLink, Upload, Moon, RotateCcw, Sun, Trash2 } from "lucide-react";
 import { BASE, EXTRA_DAY } from "../data/program";
+import OfflineCard from "../components/OfflineCard";
 import ScheduleEditor from "../components/ScheduleEditor";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
@@ -86,10 +87,12 @@ export default function Settings() {
         </div>
       </Card>
 
+      <Card title="Oflayn istifadə"><OfflineCard /></Card>
+
       <Card title="Ehtiyat nüsxə">
         <p className="mb-4 text-sm text-mut">Məlumat yalnız bu brauzerdə saxlanılır. Telefonu dəyişəndə və ya brauzeri təmizləyəndə itməsin deyə vaxtaşırı faylı yüklə.</p>
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => downloadBackup(state)} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold"><Download size={16} /> Fayl kimi yüklə</button>
+          <button onClick={() => { downloadBackup(state); dispatch({ t: "prefs", p: { lastBackup: Date.now() } }); }} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold"><Download size={16} /> Fayl kimi yüklə</button>
           <button onClick={() => fileRef.current?.click()} className="flex items-center gap-2 rounded-xl border border-line bg-card2 px-4 py-2.5 text-sm font-semibold hover:border-acc"><Upload size={16} /> Fayldan bərpa et</button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Ehtiyat faylını seç" onChange={e => onFile(e.target.files?.[0])} />
         </div>
@@ -112,7 +115,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.4 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.5 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

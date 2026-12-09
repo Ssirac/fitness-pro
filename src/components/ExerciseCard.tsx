@@ -12,13 +12,13 @@ import { doneSets, emptySet, topReps, updateSet } from "../lib/sets";
 import SetRows from "./SetRows";
 import type { SetEntry } from "../types";
 
-interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk: string; onOpen: (id: string) => void; onRemove?: () => void; onMove?: (dir: -1 | 1) => void; ssLabel?: string; canLink?: boolean; linked?: boolean; onLink?: () => void; restOnDone?: boolean; }
+interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk: string; onOpen: (id: string) => void; onRemove?: () => void; onMove?: (dir: -1 | 1) => void; ssLabel?: string; canLink?: boolean; linked?: boolean; onLink?: () => void; restOnDone?: boolean; setsOpen?: boolean; }
 const num = (v: string): number | null => { const n = parseFloat(v.replace(",", ".")); return v.trim() === "" || isNaN(n) || n < 0 ? null : n; };
 
-export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemove, onMove, ssLabel, canLink, linked, onLink, restOnDone = true }: Props) {
+export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemove, onMove, ssLabel, canLink, linked, onLink, restOnDone = true, setsOpen = false }: Props) {
   const { state, dispatch } = useStore();
   const rest = useRest();
-  const [showSets, setShowSets] = useState(false), [showNote, setShowNote] = useState(false);
+  const [showSets, setShowSets] = useState(setsOpen), [showNote, setShowNote] = useState(false);
   const note = state.notes[ex.id] ?? "";
   const log = getLog(state, wk, day.id, ex.id, ik(item, index));
   const key = slot(day.id, ex.id, ik(item, index));

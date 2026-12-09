@@ -30,7 +30,7 @@ export interface DayPlan {
 
 export interface SetEntry { w: number | null; r: number | null; done: boolean; }
 export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
-export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; }
+export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; lastBackup?: number; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 export interface AppState {
   logs: Record<string, Record<string, Log>>; // weekKey -> "day:exercise" -> Log

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { downloadBackup } from "../lib/backup";
+import { needsBackup, weekStreak } from "../lib/streak";
 import ScheduleEditor from "../components/ScheduleEditor";
 import { Activity, CalendarCheck, CheckCircle2, Flame, Play, Trophy } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -13,8 +15,9 @@ import ProgressRing from "../components/ProgressRing";
 import StatCard from "../components/StatCard";
 
 export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => void }) {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const [editing, setEditing] = useState(false);
+  const streak = weekStreak(state);
   const wk = weekKey(), ws = weekStats(state, wk), { day, isToday } = currentDay(), ds = dayStats(state, wk, day);
   const freq = muscleFrequency(), maxSets = Math.max(...freq.map(f => f.sets));
   const weeks = recentWeeks(6).map(w => ({ w: w.slice(5), pct: weekStats(state, w).pct }));
@@ -26,8 +29,15 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
       <header>
         <p className="text-sm text-mut">{name ? `Xoş gəldin, ${name}` : "Xoş gəldin"}</p>
         <h1 className="grad-text text-4xl font-black tracking-tight sm:text-5xl">FITNESS PRO</h1>
-        <p className="mt-1 text-mut">Həftəlik məşq proqramın</p>
+        <p className="mt-1 text-mut">Həftəlik məşq proqramın{streak > 1 && <span className="ml-2 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-bold text-amber-400">{streak} həftə ardıcıl</span>}</p>
       </header>
+
+      {needsBackup(state) && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4 text-sm">
+          <span>Məlumatın yalnız bu cihazdadır. İtməməsi üçün ehtiyat faylı yüklə.</span>
+          <button onClick={() => { downloadBackup(state); dispatch({ t: "prefs", p: { lastBackup: Date.now() } }); }} className="rounded-xl btn-grad px-4 py-2 font-bold">Faylı yüklə</button>
+        </section>
+      )}
 
       <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-3xl border border-acc/40 bg-gradient-to-br from-[#2a1260] via-card to-card">
         <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1.2fr_1fr]">

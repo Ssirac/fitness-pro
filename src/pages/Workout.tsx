@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { RotateCcw, Save, Trash2 } from "lucide-react";
+import { RotateCcw, Save, Trash2, Target } from "lucide-react";
 import { EXTRA_DAY, PROGRAM } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
-import { dayStats, ik, slot, weekKey } from "../lib/progress";
+import { dayStats, getLog, ik, slot, weekKey } from "../lib/progress";
 import ExerciseCard from "../components/ExerciseCard";
 import ProgressRing from "../components/ProgressRing";
 import type { PlanItem } from "../types";
@@ -23,6 +23,10 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const sections: { title: string; section: "main" | "abs" }[] = [{ title: "Əsas məşq", section: "main" }, { title: "Qarın", section: "abs" }];
   const isExtra = day.id === EXTRA_DAY.id;
   const [tplName, setTplName] = useState("");
+  const [focus, setFocus] = useState<number | null>(null); // index of the exercise shown in focus mode
+  const isDone = (i: number) => getLog(state, wk, day.id, day.items[i].exId, ik(day.items[i], i)).done;
+  const startFocus = () => setFocus(Math.max(0, day.items.findIndex((_, i) => !isDone(i))));
+  const at = focus === null || !day.items.length ? null : Math.min(focus, day.items.length - 1);
   useWakeLock(state.prefs.keepAwake);
   const sum = sessionSummary(state, wk, day);
   const tags = day.items.map((it, i) => (isExtra ? it.ss : state.mainSS[day.base]?.[String(i)]));
@@ -32,13 +36,21 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const saveTpl = () => { const name = tplName.trim(); if (!name || !day.items.length) return; dispatch({ t: "saveTemplate", tpl: { id: newUid(), name: name.slice(0, 40), items: day.items.map(i => ({ ...i })) } }); setTplName(""); };
   const clearDay = () => day.items.forEach((it, i) => dispatch({ t: "patchLog", wk, key: slot(day.id, it.exId, ik(it, i)), patch: { done: false, detail: undefined } }));
 
+  const card = (i: number, open = false) => {
+    const it = day.items[i];
+    return <ExerciseCard setsOpen={open} key={`${day.id}-${it.uid ?? i}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
+                ssLabel={tags[i] ? letters.get(tags[i]!) : undefined} canLink={i < day.items.length - 1 && day.items[i + 1].section === it.section} linked={!!tags[i] && tags[i + 1] === tags[i]}
+                onLink={() => dispatch(isExtra ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
+                restOnDone={!tags[i] || tags.lastIndexOf(tags[i]) === i} />;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Məşq günləri">
         {TABS.map(d => {
           const s = dayStats(state, wk, d), on = d.id === day.id;
           return (
-            <button key={d.id} role="tab" aria-selected={on} onClick={() => onDay(d.id)}
+            <button key={d.id} role="tab" aria-selected={on} onClick={() => { setFocus(null); onDay(d.id); }}
               className={`shrink-0 rounded-2xl border px-4 py-3 text-left transition ${on ? "btn-grad border-transparent" : "border-line bg-card hover:border-acc/50"}`}>
               <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">{d.name} · {d.label}</div>
               <div className="text-sm font-bold">{d.focus}</div>
@@ -99,17 +111,26 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
         </section>
       )}
       {day.id === EXTRA_DAY.id && day.items.length === 0 && <p className="rounded-2xl border border-dashed border-line p-10 text-center text-mut">Əlavə məşqin hələ boşdur. Menyudan "Əlavə" bölməsinə keçib sənə lazım olan hərəkətləri seç.</p>}
-      {sections.map(sec => {
+      {at === null && day.items.length > 0 && <button onClick={startFocus} className="flex w-full items-center justify-center gap-2 rounded-2xl btn-grad py-3.5 font-bold"><Target size={18} /> Fokus rejimi — hərəkətləri bir-bir keç</button>}
+      {at !== null && (
+        <section aria-label="Fokus rejimi" className="mx-auto max-w-md space-y-3">
+          <div className="flex items-center justify-between text-sm"><span className="font-bold">Hərəkət {at + 1} / {day.items.length}</span><button onClick={() => setFocus(null)} className="font-semibold text-mut hover:text-tx">Siyahıya qayıt</button></div>
+          <div className="h-2 overflow-hidden rounded-full bg-card2"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${st.pct}%` }} /></div>
+          {card(at, true)}
+          <div className="grid grid-cols-2 gap-3">
+            <button onClick={() => setFocus(at - 1)} disabled={at === 0} className="rounded-2xl border border-line bg-card py-3.5 text-sm font-bold disabled:opacity-40">← Əvvəlki</button>
+            <button onClick={() => setFocus(at === day.items.length - 1 ? null : at + 1)} className={`rounded-2xl py-3.5 text-sm font-bold ${isDone(at) ? "btn-grad" : "border border-line bg-card"}`}>{at === day.items.length - 1 ? "Bitir" : "Növbəti →"}</button>
+          </div>
+        </section>
+      )}
+      {at === null && sections.map(sec => {
         const items = day.items.map((it, i) => ({ it, i })).filter(x => x.it.section === sec.section);
         if (!items.length) return null;
         return (
           <section key={sec.section}>
             <h2 className="mb-3 text-lg font-bold">{sec.title}</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {items.map(({ it, i }) => <ExerciseCard key={`${day.id}-${it.uid ?? i}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
-                ssLabel={tags[i] ? letters.get(tags[i]!) : undefined} canLink={i < day.items.length - 1 && day.items[i + 1].section === it.section} linked={!!tags[i] && tags[i + 1] === tags[i]}
-                onLink={() => dispatch(isExtra ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
-                restOnDone={!tags[i] || tags.lastIndexOf(tags[i]) === i} />)}
+              {items.map(({ i }) => card(i))}
             </div>
           </section>
         );

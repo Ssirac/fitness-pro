@@ -94,6 +94,7 @@ export function normalize(o: unknown): AppState {
     if (typeof p.autoRest === "boolean") s.prefs.autoRest = p.autoRest;
     if (typeof p.restSound === "boolean") s.prefs.restSound = p.restSound;
     if (typeof p.keepAwake === "boolean") s.prefs.keepAwake = p.keepAwake;
+    if (typeof p.lastBackup === "number" && p.lastBackup > 0 && p.lastBackup < 1e14) s.prefs.lastBackup = p.lastBackup;
     const r = num(p.restSeconds); if (r !== undefined && r >= 5 && r <= 600) s.prefs.restSeconds = r;
   }
   return s;

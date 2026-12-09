@@ -6,6 +6,7 @@ import { ALL_EXERCISES as EXERCISES, EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate, fmtMonth } from "../lib/date";
 import BodyCard from "../components/BodyCard";
+import Records from "../components/Records";
 import Calculator from "../components/Calculator";
 import { setsByMuscle } from "../lib/session";
 import { weekBest } from "../lib/records";
@@ -49,6 +50,8 @@ export default function Progress() {
             <li key={x.group}><div className="mb-1 flex justify-between text-sm"><span className="font-semibold">{x.group}</span><span className="text-mut">{x.sets} set</span></div>
               <div className="h-2.5 overflow-hidden rounded-full bg-card2"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${(x.sets / top) * 100}%` }} /></div></li>))}</ul>)}
       </section>
+
+      <Records />
 
       <Calculator />
 
