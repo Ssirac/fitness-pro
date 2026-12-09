@@ -91,4 +91,4 @@ export const EXERCISES: Exercise[] = [
 
 export const ALL_EXERCISES: Exercise[] = [...EXERCISES, ...LIBRARY];
 export const EX_MAP: Record<string, Exercise> = Object.fromEntries(ALL_EXERCISES.map(e => [e.id, e]));
-export const MUSCLES: Muscle[] = ["Sinə", "Çiyin", "Kürək", "Biceps", "Triceps", "Ayaq", "Qarın"];
+export const MUSCLES: Muscle[] = ["Sinə", "Çiyin", "Kürək", "Biceps", "Triceps", "Ön qol", "Ayaq", "Qarın", "Kardio", "Dartınma"];

@@ -20,7 +20,7 @@ export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Hərəkət axtar" className="w-full rounded-xl border border-line bg-card py-3 pl-10 pr-3 text-sm" /></label>
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Əzələ qrupuna görə filtr">
-        {["Hamısı", ...MUSCLES].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}</button>)}
+        {["Hamısı", ...MUSCLES.filter(m => EXERCISES.some(e => e.group === m))].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}</button>)}
       </div>
       {list.length === 0 ? <p className="rounded-2xl border border-dashed border-line p-10 text-center text-mut">Axtarışa uyğun hərəkət tapılmadı.</p> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

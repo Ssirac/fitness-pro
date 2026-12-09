@@ -1,8 +1,8 @@
 import type { AppState, BodyEntry, PlanItem } from "../types";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {},
-  prefs: { name: "", theme: "dark", weeklyGoal: 3, animate: true, restSeconds: 60, autoRest: true, restSound: true }
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [],
+  prefs: { name: "", theme: "dark", weeklyGoal: 3, animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -78,6 +78,7 @@ export function normalize(o: unknown): AppState {
       if (Object.keys(b).length) s.body[d] = b;
     }
   }
+  if (Array.isArray(o.favs)) s.favs = [...new Set(o.favs.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 40))].slice(0, 500);
   if (isObj(o.prefs)) {
     const p = o.prefs;
     if (typeof p.name === "string") s.prefs.name = p.name.slice(0, 24);
@@ -86,6 +87,7 @@ export function normalize(o: unknown): AppState {
     if (typeof p.animate === "boolean") s.prefs.animate = p.animate;
     if (typeof p.autoRest === "boolean") s.prefs.autoRest = p.autoRest;
     if (typeof p.restSound === "boolean") s.prefs.restSound = p.restSound;
+    if (typeof p.keepAwake === "boolean") s.prefs.keepAwake = p.keepAwake;
     const r = num(p.restSeconds); if (r !== undefined && r >= 5 && r <= 600) s.prefs.restSeconds = r;
   }
   return s;

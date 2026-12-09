@@ -1,4 +1,4 @@
-export type Muscle = "Sinə" | "Çiyin" | "Biceps" | "Triceps" | "Kürək" | "Ayaq" | "Qarın";
+export type Muscle = "Sinə" | "Çiyin" | "Biceps" | "Triceps" | "Kürək" | "Ayaq" | "Qarın" | "Ön qol" | "Kardio" | "Dartınma";
 export type Source = "free-exercise-db" | "repdb";
 
 export interface Exercise {
@@ -27,7 +27,7 @@ export interface DayPlan {
 }
 
 export interface Log { done: boolean; weight: number | null; reps: number | null; at?: number; }
-export interface Prefs { name: string; theme: "dark" | "light"; weeklyGoal: number; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; }
+export interface Prefs { name: string; theme: "dark" | "light"; weeklyGoal: number; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 export interface AppState {
   logs: Record<string, Record<string, Log>>; // weekKey -> "day:exercise" -> Log
@@ -37,6 +37,7 @@ export interface AppState {
   mainSS: Record<string, Record<string, string>>; // main-program superset tags: dayId -> item index -> tag
   templates: Record<string, Template>;       // saved extra-workout templates
   body: Record<string, BodyEntry>;           // ISO date -> measurements
+  favs: string[];                            // favourite exercise ids
   prefs: Prefs;
 }
 export type Page = "dashboard" | "workout" | "gallery" | "library" | "progress" | "settings";

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Plus, Search, X } from "lucide-react";
+import { Check, Plus, Search, Star, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MUSCLES } from "../data/exercises";
 import { LIBRARY } from "../data/library";
 import { EXTRA_DAY, EXTRA_ID } from "../data/program";
 import type { Exercise } from "../types";
+import { defaultReps, EQUIPMENT, equipmentOf } from "../lib/kind";
 import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
 
@@ -13,7 +14,7 @@ const uid = () => "u" + Date.now().toString(36) + Math.random().toString(36).sli
 function AddSheet({ ex, onClose, onAdded }: { ex: Exercise; onClose: () => void; onAdded: (msg: string) => void }) {
   const { dispatch } = useStore();
   const [sets, setSets] = useState(3);
-  const [reps, setReps] = useState(ex.group === "Qarın" ? "15" : "10–12");
+  const [reps, setReps] = useState(defaultReps(ex.group));
   const invalid = reps.trim().length === 0 || reps.length > 14;
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onClose]);
   const add = () => {
@@ -42,17 +43,18 @@ function AddSheet({ ex, onClose, onAdded }: { ex: Exercise; onClose: () => void;
 }
 
 export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }) {
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
+  const [eq, setEq] = useState(""), [onlyFav, setOnlyFav] = useState(false);
   const [q, setQ] = useState(""), [g, setG] = useState("Hamısı");
   const PAGE = g === "Hamısı" ? 8 : 20; // fewer cards per section in the overview keeps the page light
   const [shown, setShown] = useState<Record<string, number>>({});
-  useEffect(() => setShown({}), [q, g]);
+  useEffect(() => setShown({}), [q, g, eq, onlyFav]);
   const [adding, setAdding] = useState<Exercise | null>(null);
   const [toast, setToast] = useState("");
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2800); return () => clearTimeout(t); }, [toast]);
 
   const counts = useMemo(() => Object.fromEntries(MUSCLES.map(m => [m, LIBRARY.filter(e => e.group === m).length])), []);
-  const match = (e: Exercise) => (e.name + e.target + e.equipment + e.group).toLowerCase().includes(q.trim().toLowerCase());
+  const match = (e: Exercise) => (!eq || equipmentOf(e.equipment) === eq) && (!onlyFav || state.favs.includes(e.id)) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(q.trim().toLowerCase());
   const groups = MUSCLES.filter(m => g === "Hamısı" || g === m).map(m => ({ m, list: LIBRARY.filter(e => e.group === m && match(e)) })).filter(x => x.list.length);
   const mine = (id: string) => EXTRA_DAY.items.find(i => i.exId === id);
 
@@ -63,6 +65,13 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Əlavə hərəkətlərdə axtar" className="w-full rounded-xl border border-line bg-card py-3 pl-10 pr-3 text-sm" /></label>
       <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Əzələ bölməsi">
         {["Hamısı", ...MUSCLES].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}{m !== "Hamısı" && <span className="ml-1.5 opacity-70">{counts[m]}</span>}</button>)}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <select value={eq} onChange={e => setEq(e.target.value)} aria-label="Avadanlığa görə filtr" className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-tx">
+          <option value="">Bütün avadanlıqlar</option>{EQUIPMENT.map(x => <option key={x} value={x}>{x}</option>)}</select>
+        <button onClick={() => setOnlyFav(v => !v)} aria-pressed={onlyFav} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${onlyFav ? "border-amber-400/60 bg-amber-400/15 text-amber-400" : "border-line bg-card text-mut hover:text-tx"}`}><Star size={15} fill={onlyFav ? "currentColor" : "none"} /> Sevimlilər ({state.favs.length})</button>
+        <span className="text-xs text-mut" role="status">{groups.reduce((n, x) => n + x.list.length, 0)} nəticə</span>
       </div>
 
       {groups.length === 0 && <p className="rounded-2xl border border-dashed border-line p-10 text-center text-mut">Axtarışa uyğun hərəkət tapılmadı.</p>}
@@ -76,7 +85,10 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
                 <article key={e.id} className="overflow-hidden rounded-2xl border border-line bg-card transition hover:border-acc/50">
                   <button onClick={() => onOpenEx(e.id)} className="block w-full text-left" aria-label={`${e.name} haqqında ətraflı`}><ExerciseImage ex={e} className="w-full" /></button>
                   <div className="space-y-3 p-4">
-                    <div><h3 className="font-bold leading-tight">{e.name}</h3><div className="mt-1 text-xs text-mut">{e.target} · {e.equipment}</div></div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div><h3 className="font-bold leading-tight">{e.name}</h3><div className="mt-1 text-xs text-mut">{e.target} · {e.equipment}</div></div>
+                      <button onClick={() => dispatch({ t: "toggleFav", exId: e.id })} aria-pressed={state.favs.includes(e.id)} aria-label={`${e.name} sevimlilərə`} className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-card2 ${state.favs.includes(e.id) ? "text-amber-400" : "text-mut hover:text-tx"}`}><Star size={16} fill={state.favs.includes(e.id) ? "currentColor" : "none"} /></button>
+                    </div>
                     {it ? (
                       <div className="flex items-center justify-between rounded-xl bg-acc/15 px-3 py-2 text-sm font-semibold text-acc2">
                         <span className="flex items-center gap-1.5"><Check size={15} /> Əlavə məşqdə · {it.sets} × {it.reps}</span>

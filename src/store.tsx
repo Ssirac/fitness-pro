@@ -26,6 +26,7 @@ type Action =
   | { t: "setRest"; exId: string; sec: number | null }
   | { t: "setBody"; date: string; entry: BodyEntry | null }
   | { t: "replaceAll"; state: AppState }
+  | { t: "toggleFav"; exId: string }
   | { t: "resetAll" };
 
 export function reducer(s: AppState, a: Action): AppState {
@@ -76,6 +77,7 @@ export function reducer(s: AppState, a: Action): AppState {
     }
     case "setRest": { const r = { ...s.restBy }; if (a.sec === null) delete r[a.exId]; else r[a.exId] = a.sec; return { ...s, restBy: r }; }
     case "setBody": { const b = { ...s.body }; if (a.entry === null) delete b[a.date]; else b[a.date] = a.entry; return { ...s, body: b }; }
+    case "toggleFav": return { ...s, favs: s.favs.includes(a.exId) ? s.favs.filter(x => x !== a.exId) : [...s.favs, a.exId] };
     case "replaceAll": return a.state;
     case "resetAll": return structuredClone(DEFAULT);
   }

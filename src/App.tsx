@@ -5,10 +5,10 @@ import Layout from "./components/Layout";
 import ExerciseModal from "./components/ExerciseModal";
 import Dashboard from "./pages/Dashboard";
 import Workout from "./pages/Workout";
-import Gallery from "./pages/Gallery";
-import Library from "./pages/Library";
+const Gallery = lazy(() => import("./pages/Gallery"));
+const Library = lazy(() => import("./pages/Library"));
 const Progress = lazy(() => import("./pages/Progress"));
-import Settings from "./pages/Settings";
+const Settings = lazy(() => import("./pages/Settings"));
 import { EX_MAP } from "./data/exercises";
 import { currentDay } from "./lib/progress";
 
@@ -24,12 +24,14 @@ export default function App() {
     <Layout page={page} onNav={nav}>
       <AnimatePresence mode="wait">
         <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .18 }}>
+          <Suspense fallback={<p className="py-20 text-center text-mut" role="status">Yüklənir…</p>}>
           {page === "dashboard" && <Dashboard onOpenDay={openDay} />}
           {page === "workout" && <Workout dayId={dayId} onDay={setDayId} onOpenEx={setOpenEx} />}
           {page === "gallery" && <Gallery onOpenEx={setOpenEx} />}
           {page === "library" && <Library onOpenEx={setOpenEx} />}
-          {page === "progress" && <Suspense fallback={<p className="py-20 text-center text-mut" role="status">Yüklənir…</p>}><Progress /></Suspense>}
+          {page === "progress" && <Progress />}
           {page === "settings" && <Settings />}
+          </Suspense>
         </motion.div>
       </AnimatePresence>
       <ExerciseModal ex={openEx ? EX_MAP[openEx] : null} onClose={() => setOpenEx(null)} />

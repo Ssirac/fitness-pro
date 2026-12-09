@@ -8,6 +8,9 @@ import { dayStats, ik, slot, weekKey } from "../lib/progress";
 import ExerciseCard from "../components/ExerciseCard";
 import ProgressRing from "../components/ProgressRing";
 import type { PlanItem } from "../types";
+import { sessionSummary } from "../lib/session";
+import { useWakeLock } from "../lib/wake";
+import { PRESETS } from "../data/presets";
 
 const newUid = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const reId = (items: PlanItem[]): PlanItem[] => { const m = new Map<string, string>(); return items.map(i => ({ ...i, uid: newUid(), ...(i.ss ? { ss: m.get(i.ss) ?? (m.set(i.ss, "s" + newUid()), m.get(i.ss)!) } : {}) })); };
@@ -20,6 +23,8 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const sections: { title: string; section: "main" | "abs" }[] = [{ title: "Əsas məşq", section: "main" }, { title: "Qarın", section: "abs" }];
   const isExtra = day.id === EXTRA_DAY.id;
   const [tplName, setTplName] = useState("");
+  useWakeLock(state.prefs.keepAwake);
+  const sum = sessionSummary(state, wk, day);
   const tags = day.items.map((it, i) => (isExtra ? it.ss : state.mainSS[day.id]?.[String(i)]));
   const letters = new Map<string, string>();
   tags.forEach(t => { if (t && !letters.has(t)) letters.set(t, String.fromCharCode(65 + letters.size)); });
@@ -53,6 +58,16 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
         <ProgressRing value={st.pct} label="hazır" />
       </motion.header>
 
+      {sum.done > 0 && (
+        <section aria-label="Məşq yekunu" className={`rounded-2xl border p-4 ${st.pct === 100 ? "border-acc bg-acc/15" : "border-line bg-card"}`}>
+          <h2 className="mb-3 text-sm font-bold">{st.pct === 100 ? "Məşq tamamlandı — əla iş!" : "Bu məşqin yekunu"}</h2>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {([["Set", String(sum.sets)], ["Həcm", `${sum.volume.toLocaleString()} kq`], ["Müddət", sum.minutes ? `${sum.minutes} dəq` : "—"], ["Yeni rekord", String(sum.records)]] as const).map(([k, v]) => (
+              <div key={k} className="rounded-xl bg-card2 px-3 py-2"><dt className="text-[11px] text-mut">{k}</dt><dd className="text-lg font-black">{v}</dd></div>))}
+          </dl>
+        </section>
+      )}
+
       {isExtra && (
         <section className="space-y-4 rounded-2xl border border-line bg-card p-5" aria-label="Şablonlar">
           <h2 className="font-bold">Şablonlar</h2>
@@ -61,6 +76,12 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
             <input value={tplName} maxLength={40} onChange={e => setTplName(e.target.value)} onKeyDown={e => e.key === "Enter" && saveTpl()} placeholder="Şablon adı (məs. Qol günü)" aria-label="Şablon adı" className="min-w-0 flex-1 rounded-xl border border-line bg-card2 px-3 py-2.5 text-sm text-tx" />
             <button onClick={saveTpl} disabled={!tplName.trim() || !day.items.length} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold disabled:opacity-40"><Save size={16} /> Saxla</button>
             <button onClick={() => dispatch({ t: "setItems", dayId: day.id, items: [] })} disabled={!day.items.length} className="flex items-center gap-2 rounded-xl border border-line bg-card2 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"><Trash2 size={16} /> Siyahını təmizlə</button>
+          </div>
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-mut">Hazır proqramlar</h3>
+            <div className="flex flex-wrap gap-2">
+              {PRESETS.map(p => <button key={p.id} onClick={() => dispatch({ t: "setItems", dayId: day.id, items: [...day.items, ...reId(p.items)] })} className="rounded-xl border border-line bg-card2 px-3 py-2 text-xs font-semibold hover:border-acc">+ {p.name}</button>)}
+            </div>
           </div>
           {tpls.length > 0 && (
             <ul className="divide-y divide-line text-sm">

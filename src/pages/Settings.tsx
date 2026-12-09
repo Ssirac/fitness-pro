@@ -52,6 +52,13 @@ export default function Settings() {
       </Card>
 
 
+      <Card title="Məşq zamanı">
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
+          <span><span className="block font-semibold text-tx">Ekran sönməsin</span><span className="text-xs text-mut">"Məşq" səhifəsi açıq olanda (brauzer dəstəkləyirsə)</span></span>
+          <input type="checkbox" checked={p.keepAwake} onChange={e => dispatch({ t: "prefs", p: { keepAwake: e.target.checked } })} className="h-5 w-5 accent-purple-600" />
+        </label>
+      </Card>
+
       <Card title="İstirahət taymeri">
         <div className="grid gap-5 sm:grid-cols-3">
           <label className="text-sm text-mut">Standart istirahət
@@ -105,7 +112,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.1 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.2 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

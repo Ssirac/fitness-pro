@@ -5,6 +5,8 @@ import { PROGRAM } from "../data/program";
 import { ALL_EXERCISES as EXERCISES, EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import BodyCard from "../components/BodyCard";
+import Calculator from "../components/Calculator";
+import { setsByMuscle } from "../lib/session";
 import { dayStats, getLog, history, ik, iso, planForWeekdayIdx, recentWeeks, weekKey, weekStats, weekVolume } from "../lib/progress";
 
 const tip = { contentStyle: { background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12 } };
@@ -24,6 +26,11 @@ export default function Progress() {
   });
   const hist = useMemo(() => history(state), [state]);
 
+  const muscle = setsByMuscle(state, weekKey()), top = Math.max(1, ...muscle.map(x => x.sets));
+  // only exercises that are in the program or have a logged weight
+  const logged = new Set(Object.values(state.logs).flatMap(wkLogs => Object.entries(wkLogs).filter(([, l]) => l.weight).map(([k]) => k.split(":")[2])));
+  PROGRAM.forEach(d => d.items.forEach(it => logged.add(it.exId)));
+
   // calendar
   const y = cursor.getFullYear(), m = cursor.getMonth();
   const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
@@ -35,6 +42,17 @@ export default function Progress() {
       <header><h1 className="text-3xl font-black">İrəliləyiş</h1><p className="text-mut">Qeydlərinə əsaslanan qrafiklər, təqvim və tarixçə.</p></header>
 
       <BodyCard />
+
+      <section className="rounded-2xl border border-line bg-card p-5">
+        <h2 className="mb-1 font-bold">Bu həftə əzələlər üzrə set</h2>
+        <p className="mb-4 text-xs text-mut">Tamamlanmış setlər, əlavə məşq daxil.</p>
+        {muscle.length === 0 ? <p className="text-sm text-mut">Bu həftə hələ hərəkət tamamlanmayıb.</p> : (
+          <ul className="space-y-3">{muscle.map(x => (
+            <li key={x.group}><div className="mb-1 flex justify-between text-sm"><span className="font-semibold">{x.group}</span><span className="text-mut">{x.sets} set</span></div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-card2"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${(x.sets / top) * 100}%` }} /></div></li>))}</ul>)}
+      </section>
+
+      <Calculator />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-line bg-card p-5">
@@ -58,7 +76,7 @@ export default function Progress() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-bold">Çəki artımı</h2>
           <select value={exId} onChange={e => setExId(e.target.value)} aria-label="Hərəkət" className="rounded-xl border border-line bg-card2 px-3 py-2 text-sm">
-            {EXERCISES.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {EXERCISES.filter(e => logged.has(e.id)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </div>
         <div className="h-56"><ResponsiveContainer width="100%" height="100%"><LineChart data={weightSeries} margin={{ left: -10 }}>

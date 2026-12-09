@@ -6,6 +6,7 @@ import { getLog, ik, slot } from "../lib/progress";
 import ExerciseImage from "./ExerciseImage";
 import { useRest } from "../rest";
 import { bestWeight, lastPerformance } from "../lib/records";
+import { isTimed } from "../lib/kind";
 
 interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk: string; onOpen: (id: string) => void; onRemove?: () => void; onMove?: (dir: -1 | 1) => void; ssLabel?: string; canLink?: boolean; linked?: boolean; onLink?: () => void; restOnDone?: boolean; }
 const num = (v: string): number | null => { const n = parseFloat(v.replace(",", ".")); return v.trim() === "" || isNaN(n) || n < 0 ? null : n; };
@@ -20,6 +21,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
   const last = lastPerformance(state, ex.id, skip), best = bestWeight(state, ex.id, skip);
   const isPR = log.done && !!log.weight && best > 0 && log.weight > best;
   const restSec = state.restBy[ex.id];
+  const timed = isTimed(ex.group);
   const patch = (p: Partial<typeof log>) => dispatch({ t: "patchLog", wk, key, patch: p });
 
   const toggle = () => {
@@ -48,11 +50,11 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
             <span className="text-mut">{ex.equipment}</span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-mut" aria-live="polite">
+        {!timed && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-mut" aria-live="polite">
           {last ? <span>Keçən: <b className="text-tx">{last.weight} kq{last.reps ? ` × ${last.reps}` : ""}</b></span> : <span>İlk dəfədir</span>}
           {best > 0 && <span>Rekord: <b className="text-tx">{best} kq</b></span>}
           {isPR && <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 font-bold text-amber-400"><Trophy size={12} /> Yeni rekord!</span>}
-        </div>
+        </div>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-1.5 text-[11px] text-mut">İstirahət
             <select value={restSec ?? ""} onChange={e => dispatch({ t: "setRest", exId: ex.id, sec: e.target.value ? +e.target.value : null })} aria-label={`${ex.name} istirahət müddəti`}
@@ -66,15 +68,15 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
             {onRemove && <button onClick={onRemove} className="text-xs font-semibold text-red-400 hover:underline">Çıxar</button>}
           </div>
         </div>
-        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-          <label className="text-[11px] text-mut">Çəki (kq)
+        <div className={`grid items-end gap-2 ${timed ? "grid-cols-[1fr_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
+          {!timed && <label className="text-[11px] text-mut">Çəki (kq)
             <input type="number" inputMode="decimal" min={0} step={0.5} value={log.weight ?? ""} placeholder={def !== undefined ? String(def) : "—"}
               onChange={e => onWeight(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2 text-sm font-semibold text-tx" />
-          </label>
-          <label className="text-[11px] text-mut">{ex.id === "plank" ? "Saniyə" : "Təkrar / set"}
+          </label>}
+          {timed ? <div className="py-2 text-sm font-semibold text-mut">Hədəf: <span className="text-tx">{item.sets} × {item.reps}</span></div> : <label className="text-[11px] text-mut">{ex.id === "plank" ? "Saniyə" : "Təkrar / set"}
             <input type="number" inputMode="numeric" min={0} step={1} value={log.reps ?? ""} placeholder="—"
               onChange={e => patch({ reps: num(e.target.value) })} className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2 text-sm font-semibold text-tx" />
-          </label>
+          </label>}
           <button onClick={toggle} role="checkbox" aria-checked={log.done} aria-label={`${ex.name} tamamlandı kimi işarələ`}
             className={`grid h-[42px] w-[42px] place-items-center rounded-xl border transition ${log.done ? "btn-grad border-transparent" : "border-line bg-card2 text-mut hover:border-acc"}`}>
             <Check size={20} />
