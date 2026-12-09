@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PROGRAM } from "../data/program";
+import { EXTRA_DAY, PROGRAM } from "../data/program";
 import { ALL_EXERCISES as EXERCISES, EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
+import { fmtDate, fmtMonth } from "../lib/date";
 import BodyCard from "../components/BodyCard";
 import Calculator from "../components/Calculator";
 import { setsByMuscle } from "../lib/session";
-import { dayStats, getLog, history, ik, iso, planForWeekdayIdx, recentWeeks, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { weekBest } from "../lib/records";
+import { dayStats, history, iso, planForWeekdayIdx, recentWeeks, weekKey, weekStats, weekVolume } from "../lib/progress";
 
 const tip = { contentStyle: { background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12 } };
 
@@ -19,11 +21,7 @@ export default function Progress() {
 
   const completion = weeks.map(w => ({ w: w.slice(5), pct: weekStats(state, w).pct }));
   const volume = weeks.map(w => ({ w: w.slice(5), kg: weekVolume(state, w) }));
-  const weightSeries = weeks.map(w => {
-    let best = 0;
-    PROGRAM.forEach(d => d.items.forEach((it, i) => { if (it.exId === exId) { const l = getLog(state, w, d.id, exId, ik(it, i)); if (l.done && l.weight && l.weight > best) best = l.weight; } }));
-    return { w: w.slice(5), kg: best || null };
-  });
+  const weightSeries = weeks.map(w => ({ w: w.slice(5), kg: weekBest(state, exId, w) || null }));
   const hist = useMemo(() => history(state), [state]);
 
   const muscle = setsByMuscle(state, weekKey()), top = Math.max(1, ...muscle.map(x => x.sets));
@@ -36,6 +34,7 @@ export default function Progress() {
   const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   const todayIso = iso(new Date());
+  const extraDays = new Set(hist.filter(h => h.day === EXTRA_DAY).map(h => iso(h.date)));
 
   return (
     <div className="space-y-8">
@@ -89,7 +88,7 @@ export default function Progress() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-line bg-card p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-bold">{cursor.toLocaleDateString("az-AZ", { month: "long", year: "numeric" })}</h2>
+            <h2 className="font-bold">{fmtMonth(cursor)}</h2>
             <div className="flex gap-1">
               <button aria-label="Əvvəlki ay" onClick={() => setCursor(new Date(y, m - 1, 1))} className="grid h-9 w-9 place-items-center rounded-lg bg-card2"><ChevronLeft size={18} /></button>
               <button aria-label="Növbəti ay" onClick={() => setCursor(new Date(y, m + 1, 1))} className="grid h-9 w-9 place-items-center rounded-lg bg-card2"><ChevronRight size={18} /></button>
@@ -101,9 +100,9 @@ export default function Progress() {
               if (d === null) return <div key={i} />;
               const date = new Date(y, m, d), wd = (date.getDay() + 6) % 7, plan = planForWeekdayIdx(wd);
               const st = plan ? dayStats(state, weekKey(date), plan) : null;
-              const full = st && st.total > 0 && st.done === st.total, part = st && st.done > 0 && !full;
+              const full = st && st.total > 0 && st.done === st.total, extra = extraDays.has(iso(date)), part = ((st && st.done > 0) || extra) && !full;
               return (
-                <div key={i} title={plan ? `${plan.focus}${st ? ` — ${st.done}/${st.total}` : ""}` : "İstirahət günü"}
+                <div key={i} title={(plan ? `${plan.focus}${st ? ` — ${st.done}/${st.total}` : ""}` : "İstirahət günü") + (extra ? " · əlavə məşq edilib" : "")}
                   className={`grid aspect-square place-items-center rounded-lg border text-sm ${full ? "btn-grad border-transparent font-bold" : part ? "border-acc bg-acc/20" : plan ? "border-acc/40 text-tx" : "border-transparent text-mut"} ${iso(date) === todayIso ? "ring-2 ring-acc2" : ""}`}>{d}</div>
               );
             })}
@@ -120,9 +119,9 @@ export default function Progress() {
           {hist.length === 0 ? <p className="text-sm text-mut">Bitirdiyin məşqlər burada görünəcək.</p> : (
             <ul className="max-h-96 divide-y divide-line overflow-y-auto pr-1">
               {hist.map(h => (
-                <li key={h.wk + h.day.id} className="flex items-center justify-between py-3 text-sm">
-                  <div><div className="font-semibold">{h.day.label} · {h.day.focus}</div><div className="text-xs text-mut">{h.date.toLocaleDateString("az-AZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div></div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.stats.pct}%</span>
+                <li key={iso(h.date) + h.day.id} className="flex items-center justify-between py-3 text-sm">
+                  <div><div className="font-semibold">{h.day.label} · {h.day.focus}</div><div className="text-xs text-mut">{fmtDate(h.date, true)}</div></div>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.day === EXTRA_DAY ? `${h.stats.done} hərəkət` : `${h.stats.pct}%`}</span>
                 </li>
               ))}
             </ul>

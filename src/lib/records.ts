@@ -13,5 +13,7 @@ function entries(s: AppState, exId: string, skip?: string): Perf[] {
   }
   return out.sort((a, b) => b.at - a.at);
 }
+/** Heaviest completed weight in one week, from any workout. */
+export const weekBest = (s: AppState, exId: string, wk: string): number => entries(s, exId).reduce((m, e) => (e.wk === wk ? Math.max(m, e.weight) : m), 0);
 export const lastPerformance = (s: AppState, exId: string, skip?: string): Perf | null => entries(s, exId, skip)[0] ?? null;
 export const bestWeight = (s: AppState, exId: string, skip?: string): number => entries(s, exId, skip).reduce((m, e) => Math.max(m, e.weight), 0);

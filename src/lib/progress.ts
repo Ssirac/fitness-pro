@@ -1,5 +1,5 @@
 import type { AppState, DayPlan, Log, PlanItem } from "../types";
-import { PROGRAM } from "../data/program";
+import { EXTRA_DAY, EXTRA_ID, PROGRAM } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -34,7 +34,16 @@ export function weekVolume(s: AppState, wk: string): number {
     const l = getLog(s, wk, day.id, it.exId, ik(it, i));
     if (l.done && l.weight && l.reps) v += l.weight * l.reps * it.sets;
   }));
+  extraDone(s, wk).forEach(l => { if (l.weight && l.reps) v += l.weight * l.reps * l.sets; });
   return Math.round(v);
+}
+
+/** Completed extra-workout entries of a week. Read from the logs so removed items stay in history. */
+export function extraDone(s: AppState, wk: string): (Log & { exId: string; sets: number })[] {
+  return Object.entries(s.logs[wk] ?? {}).filter(([k, l]) => l.done && k.startsWith(EXTRA_ID + ":")).map(([k, l]) => {
+    const [, uid, exId] = k.split(":");
+    return { ...l, exId, sets: l.sets ?? EXTRA_DAY.items.find(i => i.uid === uid)?.sets ?? 1 };
+  });
 }
 
 /** Last N week keys ending with the current week. */
@@ -51,6 +60,14 @@ export function history(s: AppState): HistoryEntry[] {
     const st = dayStats(s, wk, day);
     if (st.done > 0) out.push({ wk, date: dateOf(wk, day.weekday), day, stats: st });
   }));
+  Object.keys(s.logs).forEach(wk => {
+    const byDate = new Map<string, { date: Date; n: number }>();
+    extraDone(s, wk).forEach(l => {
+      const date = l.at ? new Date(l.at) : dateOf(wk, 0), key = iso(date);
+      byDate.set(key, { date: new Date(date.getFullYear(), date.getMonth(), date.getDate()), n: (byDate.get(key)?.n ?? 0) + 1 });
+    });
+    byDate.forEach(({ date, n }) => out.push({ wk, date, day: EXTRA_DAY, stats: mk(n, n) }));
+  });
   return out.sort((a, b) => b.date.getTime() - a.date.getTime());
 }
 

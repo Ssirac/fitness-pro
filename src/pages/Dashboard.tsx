@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
 import { Activity, CalendarCheck, CheckCircle2, Flame, Play, Trophy } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
+import { EXTRA_DAY, PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
+import { fmtDate } from "../lib/date";
 import { completedDays, currentDay, dayStats, history, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
@@ -105,9 +106,9 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
         {hist.length === 0 ? <p className="text-sm text-mut">Hələ məşq qeydə alınmayıb. Tarixçəni başlatmaq üçün bir hərəkəti tamamla.</p> : (
           <ul className="divide-y divide-line">
             {hist.map(h => (
-              <li key={h.wk + h.day.id} className="flex items-center justify-between py-3 text-sm">
-                <div><div className="font-semibold">{h.day.name} · {h.day.focus}</div><div className="text-xs text-mut">{h.date.toLocaleDateString("az-AZ", { day: "numeric", month: "short", year: "numeric" })}</div></div>
-                <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.stats.done}/{h.stats.total}</span>
+              <li key={h.date.getTime() + h.day.id} className="flex items-center justify-between py-3 text-sm">
+                <div><div className="font-semibold">{h.day.name} · {h.day.focus}</div><div className="text-xs text-mut">{fmtDate(h.date)}</div></div>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.day === EXTRA_DAY ? `${h.stats.done} hərəkət` : `${h.stats.done}/${h.stats.total}`}</span>
               </li>
             ))}
           </ul>

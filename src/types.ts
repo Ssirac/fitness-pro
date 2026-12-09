@@ -26,7 +26,7 @@ export interface DayPlan {
   items: PlanItem[];
 }
 
-export interface Log { done: boolean; weight: number | null; reps: number | null; at?: number; }
+export interface Log { done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
 export interface Prefs { name: string; theme: "dark" | "light"; weeklyGoal: number; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 export interface AppState {

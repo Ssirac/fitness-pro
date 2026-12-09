@@ -26,7 +26,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
 
   const toggle = () => {
     if (log.done) return patch({ done: false });
-    patch({ done: true, at: Date.now(), weight: log.weight ?? def ?? null });
+    patch({ done: true, at: Date.now(), sets: item.sets, weight: log.weight ?? def ?? null });
     if (state.prefs.autoRest && restOnDone) rest.start(restSec);
   };
   const onWeight = (v: string) => { const n = num(v); patch({ weight: n }); dispatch({ t: "setWeight", exId: ex.id, v: n }); };
