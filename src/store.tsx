@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
-import type { AppState, BodyEntry, Log, MyProgram, PlanItem, Prefs, Template } from "./types";
+import type { AppState, BodyEntry, Log, MyProgram, PlanItem, Prefs, Program, Template } from "./types";
 import { DEFAULT, normalize, tidy, toggleLink } from "./lib/state";
 import { syncProgram } from "./data/program";
 import type { WorkoutId } from "./types";
@@ -24,6 +24,8 @@ type Action =
   | { t: "setItems"; dayId: string; items: PlanItem[] }
   | { t: "saveTemplate"; tpl: Template }
   | { t: "deleteTemplate"; id: string }
+  | { t: "saveProgram"; program: Program }
+  | { t: "deleteProgram"; id: string }
   | { t: "setRest"; exId: string; sec: number | null }
   | { t: "setBody"; date: string; entry: BodyEntry | null }
   | { t: "replaceAll"; state: AppState }
@@ -53,6 +55,8 @@ export function reducer(s: AppState, a: Action): AppState {
     case "setItems": return { ...s, custom: { ...s.custom, [a.dayId]: tidy(a.items) } };
     case "saveTemplate": return { ...s, templates: { ...s.templates, [a.tpl.id]: a.tpl } };
     case "deleteTemplate": { const t = { ...s.templates }; delete t[a.id]; return { ...s, templates: t }; }
+    case "saveProgram": return { ...s, programs: { ...s.programs, [a.program.id]: a.program } };
+    case "deleteProgram": { const p = { ...s.programs }; delete p[a.id]; return { ...s, programs: p }; }
     case "linkMain": {
       const cur = s.mainSS[a.dayId] ?? {};
       const tags = toggleLink(Array.from({ length: a.count }, (_, i) => cur[String(i)]), a.index, j => `m${a.dayId}${j}`);

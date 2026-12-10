@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, Download, ExternalLink, Share2, Upload, Moon, RotateCcw, Sun, Trash2 } from "lucide-react";
 import { BASE, EXTRA_DAY } from "../data/program";
+import CloudCard from "../components/CloudCard";
 import OfflineCard from "../components/OfflineCard";
 import StorageStatus from "../components/StorageStatus";
 import ScheduleEditor from "../components/ScheduleEditor";
@@ -91,6 +92,7 @@ export default function Settings() {
       <Card title="Oflayn istifadə"><OfflineCard /></Card>
 
       <Card title="Ehtiyat nüsxə">
+        <CloudCard />
         <StorageStatus />
         <p className="mb-4 text-sm text-mut">Məlumat yalnız bu brauzerdə saxlanılır. Telefonu dəyişəndə və ya brauzeri təmizləyəndə itməsin deyə vaxtaşırı faylı yüklə.</p>
         <div className="flex flex-wrap gap-3">
@@ -118,7 +120,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.6 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.8 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

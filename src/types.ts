@@ -16,6 +16,8 @@ export interface Exercise {
 
 export interface PlanItem { uid?: string; exId: string; sets: number; reps: string; section: "main" | "abs"; ss?: string; /* superset tag */ }
 export interface Template { id: string; name: string; items: PlanItem[]; }
+export interface ProgramDay { name: string; items: PlanItem[]; }
+export interface Program { id: string; name: string; days: ProgramDay[]; }
 export type WorkoutId = "mon" | "wed" | "fri";
 export interface DayPlan {
   id: string;                    // session id: "mon", or "mon~2" for the 2nd time in a week
@@ -41,6 +43,7 @@ export interface AppState {
   restBy: Record<string, number>;            // per-exercise rest seconds
   mainSS: Record<string, Record<string, string>>; // main-program superset tags: dayId -> item index -> tag
   templates: Record<string, Template>;       // saved extra-workout templates
+  programs: Record<string, Program>;         // the person's own multi-day programs
   body: Record<string, BodyEntry>;           // ISO date -> measurements
   schedule: Record<string, WorkoutId>;       // weekday (0 = Monday) -> workout
   notes: Record<string, string>;             // personal note per exercise
@@ -48,4 +51,4 @@ export interface AppState {
   program: MyProgram | null;                 // user-built program; replaces the default schedule while it has exercises
   prefs: Prefs;
 }
-export type Page = "dashboard" | "workout" | "builder" | "gallery" | "library" | "progress" | "settings";
+export type Page = "dashboard" | "workout" | "builder" | "gallery" | "library" | "programs" | "progress" | "settings";

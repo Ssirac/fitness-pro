@@ -2,7 +2,7 @@ import type { AppState, BodyEntry, PlanItem, WorkoutId } from "../types";
 import { DEFAULT_SCHEDULE, WORKOUT_IDS } from "../data/program";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [], notes: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, programs: {}, mainSS: {}, favs: [], notes: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
   prefs: { name: "", theme: "dark", animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
@@ -61,7 +61,7 @@ export function normalize(o: unknown): AppState {
     for (const [d, m] of Object.entries(o.mainSS)) {
       if (!isObj(m)) continue;
       const r: Record<string, string> = {};
-      for (const [i, t] of Object.entries(m)) if (/^d{1,2}$/.test(i) && typeof t === "string" && t) r[i] = t.slice(0, 40);
+      for (const [i, t] of Object.entries(m)) if (/^\d{1,2}$/.test(i) && typeof t === "string" && t) r[i] = t.slice(0, 40);
       if (Object.keys(r).length) s.mainSS[d.slice(0, 20)] = r;
     }
   }
@@ -70,6 +70,14 @@ export function normalize(o: unknown): AppState {
       if (!isObj(t) || typeof t.name !== "string" || !Array.isArray(t.items)) continue;
       const items = tidy(cleanItems(t.items));
       if (items.length) s.templates[id.slice(0, 40)] = { id: id.slice(0, 40), name: t.name.slice(0, 40) || "Şablon", items };
+    }
+  }
+  if (isObj(o.programs)) {
+    for (const [id, p] of Object.entries(o.programs).slice(0, 30)) {
+      if (!isObj(p) || typeof p.name !== "string" || !Array.isArray(p.days)) continue;
+      const days = p.days.slice(0, 7).filter(isObj).map((d, n) => ({ name: String(d.name ?? "").slice(0, 30) || `Gün ${n + 1}`, items: tidy(cleanItems(Array.isArray(d.items) ? d.items.slice(0, 30) : [])) })).filter(d => d.items.length);
+      const key = id.slice(0, 40);
+      if (days.length) s.programs[key] = { id: key, name: p.name.slice(0, 40) || "Proqram", days };
     }
   }
   if (isObj(o.body)) {

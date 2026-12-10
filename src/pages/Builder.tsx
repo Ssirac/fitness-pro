@@ -98,7 +98,7 @@ function DayEditor({ wd, onPick, onRemove }: { wd: number; onPick: () => void; o
   );
 }
 
-export default function Builder({ onOpenEx, onOpenDay }: { onOpenEx: (id: string) => void; onOpenDay: (id: string) => void }) {
+export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx: (id: string) => void; onOpenDay: (id: string) => void; onPrograms: () => void }) {
   const { state, dispatch } = useStore();
   const [picking, setPicking] = useState<number | null>(null);
   const prog = state.program, days = Object.keys(prog?.days ?? {}).map(Number).sort((a, b) => a - b);
@@ -114,7 +114,7 @@ export default function Builder({ onOpenEx, onOpenDay }: { onOpenEx: (id: string
 
   return (
     <div className="space-y-6">
-      <header><h1 className="text-3xl font-black">Proqram yarat</h1><p className="text-mut">Məşq günlərini seç, hər günə istədiyin hərəkətləri əlavə et. Proqramın hazır olan kimi Panel və Məşq bölmələrində işləyir.</p></header>
+      <header><h1 className="text-3xl font-black">Proqram yarat</h1><p className="text-mut">Məşq günlərini seç, hər günə istədiyin hərəkətləri əlavə et. Proqramın hazır olan kimi Panel və Məşq bölmələrində işləyir.</p><button onClick={onPrograms} className="mt-3 rounded-xl border border-acc/50 bg-acc/10 px-4 py-2.5 text-sm font-bold text-acc2">Proqramlarım və paylaşım</button></header>
 
       <section className="space-y-4 rounded-2xl border border-line bg-card p-5">
         <label className="block text-sm text-mut">Proqramın adı

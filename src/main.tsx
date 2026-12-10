@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import CloudSync from "./components/CloudSync";
 import UpdateBanner from "./components/UpdateBanner";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { StoreProvider } from "./store";
@@ -11,7 +12,7 @@ import { keepStorage } from "./lib/persist";
 void keepStorage();
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><ErrorBoundary><StoreProvider><RestProvider><UpdateBanner /><App /></RestProvider></StoreProvider></ErrorBoundary></StrictMode>
+  <StrictMode><ErrorBoundary><StoreProvider><RestProvider><UpdateBanner /><CloudSync /><App /></RestProvider></StoreProvider></ErrorBoundary></StrictMode>
 );
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

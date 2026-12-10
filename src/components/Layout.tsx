@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ClipboardList, Dumbbell, Plus, GalleryHorizontal, LayoutDashboard, Library, Settings } from "lucide-react";
+import { BarChart3, ClipboardList, Dumbbell, Plus, GalleryHorizontal, LayoutDashboard, Library, Settings, Share2 } from "lucide-react";
 import type { Page } from "../types";
 
 const NAV: { id: Page; label: string; noTab?: boolean; icon: typeof Dumbbell }[] = [
@@ -9,6 +9,7 @@ const NAV: { id: Page; label: string; noTab?: boolean; icon: typeof Dumbbell }[]
   { id: "builder", label: "Proqram yarat", noTab: true, icon: ClipboardList },
   { id: "gallery", label: "Hərəkətlər", icon: GalleryHorizontal },
   { id: "library", label: "Əlavə", icon: Library },
+  { id: "programs", label: "Proqramlarım", noTab: true, icon: Share2 },
   { id: "progress", label: "İrəliləyiş", icon: BarChart3 },
   { id: "settings", label: "Ayarlar", icon: Settings }
 ];

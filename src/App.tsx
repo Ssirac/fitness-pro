@@ -2,12 +2,14 @@ import { lazy, Suspense, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Page } from "./types";
 import Layout from "./components/Layout";
+import SharedProgram from "./components/SharedProgram";
 import ExerciseModal from "./components/ExerciseModal";
 import Dashboard from "./pages/Dashboard";
 import Workout from "./pages/Workout";
 const Builder = lazy(() => import("./pages/Builder"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 const Library = lazy(() => import("./pages/Library"));
+const Programs = lazy(() => import("./pages/Programs"));
 const Progress = lazy(() => import("./pages/Progress"));
 const Settings = lazy(() => import("./pages/Settings"));
 import { EX_MAP } from "./data/exercises";
@@ -28,14 +30,16 @@ export default function App() {
           <Suspense fallback={<p className="py-20 text-center text-mut" role="status">Yüklənir…</p>}>
           {page === "dashboard" && <Dashboard onOpenDay={openDay} />}
           {page === "workout" && <Workout dayId={dayId} onDay={setDayId} onOpenEx={setOpenEx} />}
-          {page === "builder" && <Builder onOpenEx={setOpenEx} onOpenDay={openDay} />}
+          {page === "builder" && <Builder onOpenEx={setOpenEx} onOpenDay={openDay} onPrograms={() => nav("programs")} />}
           {page === "gallery" && <Gallery onOpenEx={setOpenEx} />}
           {page === "library" && <Library onOpenEx={setOpenEx} />}
+          {page === "programs" && <Programs onStart={() => openDay("extra")} />}
           {page === "progress" && <Progress />}
           {page === "settings" && <Settings />}
           </Suspense>
         </motion.div>
       </AnimatePresence>
+      <SharedProgram onAdded={() => nav("programs")} />
       <ExerciseModal ex={openEx ? EX_MAP[openEx] : null} onClose={() => setOpenEx(null)} />
     </Layout>
   );
