@@ -21,7 +21,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const { state, dispatch } = useStore();
   const wk = weekKey(), TABS = [...PROGRAM, EXTRA_DAY], day = TABS.find(d => d.id === dayId) ?? PROGRAM[0], st = dayStats(state, wk, day);
   const sections: { title: string; section: "main" | "abs" }[] = [{ title: "Əsas məşq", section: "main" }, { title: "Qarın", section: "abs" }];
-  const isExtra = day.id === EXTRA_DAY.id;
+  const isExtra = day.id === EXTRA_DAY.id, ownItems = day.base === "extra"; // user-built days keep their items (with uid) in state.custom like the extra workout
   const [tplName, setTplName] = useState("");
   const [focus, setFocus] = useState<number | null>(null); // index of the exercise shown in focus mode
   const isDone = (i: number) => getLog(state, wk, day.id, day.items[i].exId, ik(day.items[i], i)).done;
@@ -29,7 +29,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const at = focus === null || !day.items.length ? null : Math.min(focus, day.items.length - 1);
   useWakeLock(state.prefs.keepAwake);
   const sum = sessionSummary(state, wk, day);
-  const tags = day.items.map((it, i) => (isExtra ? it.ss : state.mainSS[day.base]?.[String(i)]));
+  const tags = day.items.map((it, i) => (ownItems ? it.ss : state.mainSS[day.base]?.[String(i)]));
   const letters = new Map<string, string>();
   tags.forEach(t => { if (t && !letters.has(t)) letters.set(t, String.fromCharCode(65 + letters.size)); });
   const tpls = Object.values(state.templates);
@@ -40,7 +40,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
     const it = day.items[i];
     return <ExerciseCard setsOpen={open} key={`${day.id}-${it.uid ?? i}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
                 ssLabel={tags[i] ? letters.get(tags[i]!) : undefined} canLink={i < day.items.length - 1 && day.items[i + 1].section === it.section} linked={!!tags[i] && tags[i + 1] === tags[i]}
-                onLink={() => dispatch(isExtra ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
+                onLink={() => dispatch(ownItems ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
                 restOnDone={!tags[i] || tags.lastIndexOf(tags[i]) === i} />;
   };
 

@@ -32,6 +32,8 @@ export interface SetEntry { w: number | null; r: number | null; done: boolean; }
 export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
 export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; lastBackup?: number; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
+/** User-built weekly program: weekday ("0"–"6") -> day title. The exercises live in AppState.custom["c<weekday>"]. */
+export interface MyProgram { name: string; days: Record<string, string>; }
 export interface AppState {
   logs: Record<string, Record<string, Log>>; // weekKey -> "day:exercise" -> Log
   weights: Record<string, number>;           // last/default weight per exercise
@@ -43,6 +45,7 @@ export interface AppState {
   schedule: Record<string, WorkoutId>;       // weekday (0 = Monday) -> workout
   notes: Record<string, string>;             // personal note per exercise
   favs: string[];                            // favourite exercise ids
+  program: MyProgram | null;                 // user-built program; replaces the default schedule while it has exercises
   prefs: Prefs;
 }
-export type Page = "dashboard" | "workout" | "gallery" | "library" | "progress" | "settings";
+export type Page = "dashboard" | "workout" | "builder" | "gallery" | "library" | "progress" | "settings";

@@ -1,6 +1,6 @@
 import type { AppState, DayPlan, Log, PlanItem } from "../types";
 import { doneSets, logVolume } from "./sets";
-import { BASE, EXTRA_DAY, EXTRA_ID, PROGRAM } from "../data/program";
+import { BASE, EXTRA_DAY, EXTRA_ID, PROGRAM, WEEKDAYS, isCustomId } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -39,6 +39,7 @@ export function weekDone(s: AppState, wk: string): DoneSet[] {
     const [session, item, exId] = key.split(":");
     const plan = session === EXTRA_ID
       ? EXTRA_DAY.items.find(i => i.uid === item)
+      : isCustomId(session) ? s.custom[session]?.find(i => i.uid === item)
       : BASE.find(b => b.id === session.split("~")[0])?.items[Number(item)];
     out.push({ ...l, exId, session, sets: doneSets(l).length || (l.sets ?? plan?.sets ?? 1) });
   });
@@ -67,7 +68,10 @@ export function history(s: AppState): HistoryEntry[] {
     });
     bySession.forEach((list, key) => {
       const extra = key.startsWith(EXTRA_ID);
-      const base = extra ? EXTRA_DAY : BASE.find(b => b.id === key.split("~")[0]);
+      const own = isCustomId(key);
+      const base = extra ? EXTRA_DAY : own
+        ? { id: key, base: "extra" as const, weekday: +key[1], label: "FƏRDİ", name: WEEKDAYS[+key[1]], focus: s.program?.days[key[1]]?.trim() || "Fərdi məşq", groups: [], items: s.custom[key] ?? [] } satisfies DayPlan
+        : BASE.find(b => b.id === key.split("~")[0]);
       if (!base) return;
       const at = Math.max(0, ...list.map(l => l.at ?? 0));
       const when = at ? new Date(at) : dateOf(wk, Math.max(0, base.weekday));
