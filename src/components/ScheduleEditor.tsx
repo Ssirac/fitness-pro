@@ -1,4 +1,4 @@
-import { BASE, WEEKDAYS, WORKOUT_IDS } from "../data/program";
+import { BASE, WEEKDAYS, WORKOUT_IDS, customActive } from "../data/program";
 import { useStore } from "../store";
 import type { WorkoutId } from "../types";
 
@@ -14,6 +14,12 @@ export default function ScheduleEditor() {
     if (v) next[day] = v as WorkoutId; else delete next[day];
     dispatch({ t: "setSchedule", schedule: next });
   };
+  if (customActive()) return (
+    <div className="space-y-3 text-sm">
+      <p className="text-mut">Hazırda öz yaratdığın proqram aktivdir. Günləri və hərəkətləri "Proqram yarat" bölməsində dəyiş.</p>
+      <button onClick={() => dispatch({ t: "setProgram", program: null })} className="rounded-xl border border-line bg-card2 px-4 py-2.5 font-semibold hover:border-acc">Standart proqrama qayıt</button>
+    </div>
+  );
   return (
     <div className="space-y-4">
       <div>

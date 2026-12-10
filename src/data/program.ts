@@ -1,4 +1,5 @@
-import type { DayPlan, PlanItem, WorkoutId } from "../types";
+import type { DayPlan, MyProgram, PlanItem, WorkoutId } from "../types";
+import { EX_MAP } from "./exercises";
 
 const m = (exId: string, sets: number, reps: string) => ({ exId, sets, reps, section: "main" as const });
 const a = (exId: string, sets: number, reps: string) => ({ exId, sets, reps, section: "abs" as const });
@@ -41,7 +42,26 @@ export function sessions(schedule: Record<string, WorkoutId>): DayPlan[] {
 /** The scheduled sessions; rebuilt in place by syncProgram. */
 export const PROGRAM: DayPlan[] = sessions(DEFAULT_SCHEDULE);
 
-export function syncProgram(custom: Record<string, PlanItem[]>, schedule: Record<string, WorkoutId> = DEFAULT_SCHEDULE) {
-  EXTRA_DAY.items = custom[EXTRA_ID] ?? [];
-  PROGRAM.splice(0, PROGRAM.length, ...sessions(schedule));
+/** Session id of a user-built program day. */
+export const customId = (weekday: number) => `c${weekday}`;
+export const isCustomId = (id: string) => /^c[0-6]$/.test(id);
+
+/** Sessions of the user's own program; days without exercises are skipped. */
+export function customSessions(program: MyProgram, custom: Record<string, PlanItem[]>): DayPlan[] {
+  const out: DayPlan[] = [];
+  Object.keys(program.days).map(Number).sort((a, b) => a - b).forEach(wd => {
+    const items = custom[customId(wd)] ?? [];
+    if (!items.length) return;
+    const groups = [...new Set(items.map(i => EX_MAP[i.exId]?.group).filter(Boolean))] as DayPlan["groups"];
+    out.push({ id: customId(wd), base: "extra", weekday: wd, label: `GÜN ${out.length + 1}`, name: WEEKDAYS[wd], focus: program.days[wd]?.trim() || groups.slice(0, 3).join(", ") || "Fərdi məşq", groups, items });
+  });
+  return out;
 }
+
+export function syncProgram(custom: Record<string, PlanItem[]>, schedule: Record<string, WorkoutId> = DEFAULT_SCHEDULE, program: MyProgram | null = null) {
+  EXTRA_DAY.items = custom[EXTRA_ID] ?? [];
+  const mine = program ? customSessions(program, custom) : [];
+  PROGRAM.splice(0, PROGRAM.length, ...(mine.length ? mine : sessions(schedule)));
+}
+/** True while the user's own program (not the default one) drives the week. */
+export const customActive = () => PROGRAM.some(d => d.base === "extra");

@@ -2,7 +2,7 @@ import type { AppState, BodyEntry, PlanItem, WorkoutId } from "../types";
 import { DEFAULT_SCHEDULE, WORKOUT_IDS } from "../data/program";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [], notes: {}, schedule: { ...DEFAULT_SCHEDULE },
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, mainSS: {}, favs: [], notes: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
   prefs: { name: "", theme: "dark", animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
@@ -85,6 +85,11 @@ export function normalize(o: unknown): AppState {
   if (isObj(o.schedule)) {
     const days = Object.entries(o.schedule).filter(([d, id]) => /^[0-6]$/.test(d) && WORKOUT_IDS.includes(id as WorkoutId)) as [string, WorkoutId][];
     if (days.length) s.schedule = Object.fromEntries(days);
+  }
+  if (isObj(o.program) && isObj(o.program.days)) {
+    const days: Record<string, string> = {};
+    for (const [d, t] of Object.entries(o.program.days)) if (/^[0-6]$/.test(d)) days[d] = typeof t === "string" ? t.slice(0, 40) : "";
+    if (Object.keys(days).length) s.program = { name: typeof o.program.name === "string" ? o.program.name.slice(0, 40) : "", days };
   }
   if (isObj(o.prefs)) {
     const p = o.prefs;

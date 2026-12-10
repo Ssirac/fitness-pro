@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import ExerciseModal from "./components/ExerciseModal";
 import Dashboard from "./pages/Dashboard";
 import Workout from "./pages/Workout";
+const Builder = lazy(() => import("./pages/Builder"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 const Library = lazy(() => import("./pages/Library"));
 const Progress = lazy(() => import("./pages/Progress"));
@@ -27,6 +28,7 @@ export default function App() {
           <Suspense fallback={<p className="py-20 text-center text-mut" role="status">Yüklənir…</p>}>
           {page === "dashboard" && <Dashboard onOpenDay={openDay} />}
           {page === "workout" && <Workout dayId={dayId} onDay={setDayId} onOpenEx={setOpenEx} />}
+          {page === "builder" && <Builder onOpenEx={setOpenEx} onOpenDay={openDay} />}
           {page === "gallery" && <Gallery onOpenEx={setOpenEx} />}
           {page === "library" && <Library onOpenEx={setOpenEx} />}
           {page === "progress" && <Progress />}

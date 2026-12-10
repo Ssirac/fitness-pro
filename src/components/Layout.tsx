@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, Dumbbell, GalleryHorizontal, LayoutDashboard, Library, Settings } from "lucide-react";
+import { BarChart3, ClipboardList, Dumbbell, GalleryHorizontal, LayoutDashboard, Library, Settings } from "lucide-react";
 import type { Page } from "../types";
 
-const NAV: { id: Page; label: string; icon: typeof Dumbbell }[] = [
+const NAV: { id: Page; label: string; short?: string; icon: typeof Dumbbell }[] = [
   { id: "dashboard", label: "Panel", icon: LayoutDashboard },
   { id: "workout", label: "Məşq", icon: Dumbbell },
+  { id: "builder", label: "Proqram yarat", short: "Yarat", icon: ClipboardList },
   { id: "gallery", label: "Hərəkətlər", icon: GalleryHorizontal },
   { id: "library", label: "Əlavə", icon: Library },
   { id: "progress", label: "İrəliləyiş", icon: BarChart3 },
@@ -42,11 +43,11 @@ export default function Layout({ page, onNav, children }: { page: Page; onNav: (
       <header className="sticky top-0 z-30 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur lg:hidden"><Logo /></header>
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-card/95 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden" aria-label="Əsas menyu">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-line bg-card/95 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden" aria-label="Əsas menyu">
         {NAV.map(n => (
           <button key={n.id} onClick={() => onNav(n.id)} aria-current={page === n.id ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[9.5px] font-semibold ${page === n.id ? "text-acc2" : "text-mut"}`}>
-            <span className={`grid h-8 w-10 place-items-center rounded-full transition ${page === n.id ? "bg-acc/25" : ""}`}><n.icon size={20} /></span>{n.label}
+            className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[9px] font-semibold ${page === n.id ? "text-acc2" : "text-mut"}`}>
+            <span className={`grid h-8 w-10 place-items-center rounded-full transition ${page === n.id ? "bg-acc/25" : ""}`}><n.icon size={20} /></span>{n.short ?? n.label}
           </button>
         ))}
       </nav>
