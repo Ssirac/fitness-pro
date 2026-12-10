@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ClipboardList, Dumbbell, GalleryHorizontal, LayoutDashboard, Library, Settings } from "lucide-react";
+import { BarChart3, ClipboardList, Dumbbell, Plus, GalleryHorizontal, LayoutDashboard, Library, Settings } from "lucide-react";
 import type { Page } from "../types";
 
 const NAV: { id: Page; label: string; short?: string; icon: typeof Dumbbell }[] = [
@@ -40,7 +40,11 @@ export default function Layout({ page, onNav, children }: { page: Page; onNav: (
         <p className="mt-auto text-[11px] leading-relaxed text-mut">Ağıllı məşq et. Yaxşı dincəl.<br />İrəliləyiş bu cihazda saxlanılır.</p>
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur lg:hidden"><Logo /></header>
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur lg:hidden">
+        <Logo />
+        <button onClick={() => onNav("builder")} aria-label="Proqram yarat" aria-current={page === "builder" ? "page" : undefined}
+          className="flex shrink-0 items-center gap-1.5 rounded-xl btn-grad px-3 py-2 text-xs font-bold"><Plus size={16} /> Proqram yarat</button>
+      </header>
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-line bg-card/95 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden" aria-label="Əsas menyu">
