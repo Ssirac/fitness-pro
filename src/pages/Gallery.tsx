@@ -5,6 +5,7 @@ import { EX_MAP, MUSCLES } from "../data/exercises";
 import { BASE } from "../data/program";
 import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
+import VideoBadge from "../components/VideoBadge";
 
 export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   useStore(); // re-render when the program changes
@@ -14,7 +15,7 @@ export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }
   const list = EXERCISES.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-6">
-      <header><h1 className="text-3xl font-black">Hərəkət qalereyası</h1><p className="text-mut">Proqramındakı {EXERCISES.length} hərəkət, animasiyalı nümayişlərlə.</p></header>
+      <header><h1 className="text-3xl font-black">Hərəkət qalereyası</h1><p className="text-mut">Proqramındakı {EXERCISES.length} hərəkət, nümayiş və peşəkar izah videoları ilə.</p></header>
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="relative flex-1"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mut" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Hərəkət axtar" className="w-full rounded-xl border border-line bg-card py-3 pl-10 pr-3 text-sm" /></label>
@@ -27,7 +28,7 @@ export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }
           {list.map((e, i) => (
             <motion.button layout key={e.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, .3) }} onClick={() => onOpenEx(e.id)}
               className="overflow-hidden rounded-2xl border border-line bg-card text-left transition hover:border-acc/60">
-              <ExerciseImage ex={e} className="w-full" />
+              <div className="relative"><ExerciseImage ex={e} className="w-full" /><VideoBadge exId={e.id} /></div>
               <div className="p-4"><div className="font-bold">{e.name}</div><div className="mt-1 text-xs text-mut"><span className="text-acc2">{e.group}</span> · {e.target} · {e.equipment}</div></div>
             </motion.button>
           ))}

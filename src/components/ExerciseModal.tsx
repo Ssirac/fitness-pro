@@ -1,12 +1,17 @@
-import { useEffect } from "react";
-import { AlertTriangle, ListChecks, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, ListChecks, PlayCircle, Repeat, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Exercise } from "../types";
 import ExerciseImage from "./ExerciseImage";
 import ExerciseHistory from "./ExerciseHistory";
 import { videoOf } from "../data/videos";
+import { youtubeOf } from "../data/youtube";
+import ProVideo from "./ProVideo";
 
 export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; onClose: () => void }) {
+  const [view, setView] = useState<"demo" | "pro">("demo");
+  useEffect(() => { setView("demo"); }, [ex?.id]);
+  const pro = ex ? youtubeOf(ex.id) : undefined;
   useEffect(() => {
     if (!ex) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -22,10 +27,17 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
           <motion.div role="dialog" aria-modal="true" aria-label={ex.name} onClick={e => e.stopPropagation()}
             initial={{ y: 60, opacity: 0, scale: .98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }}
             className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card sm:max-w-3xl sm:rounded-3xl">
-            <div className="relative">
-              <ExerciseImage ex={ex} className="w-full" eager controls />
-              <button autoFocus onClick={onClose} aria-label="Bağla" className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white"><X size={20} /></button>
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card/95 px-4 py-2.5 backdrop-blur">
+              {pro ? (
+                <div className="flex gap-1 rounded-xl bg-card2 p-1" role="group" aria-label="Video növü">
+                  {([["demo", "Nümayiş", Repeat], ["pro", "Peşəkar video", PlayCircle]] as const).map(([k, label, Icon]) => (
+                    <button key={k} onClick={() => setView(k)} aria-pressed={view === k} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === k ? "btn-grad" : "text-mut hover:text-tx"}`}><Icon size={14} /> {label}</button>
+                  ))}
+                </div>
+              ) : <span className="text-xs font-bold uppercase tracking-widest text-mut">{ex.group}</span>}
+              <button autoFocus onClick={onClose} aria-label="Bağla" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-card2 text-tx hover:border-acc"><X size={18} /></button>
             </div>
+            {pro && view === "pro" ? <ProVideo key={ex.id} id={pro.id} channel={pro.channel} name={ex.name} /> : <ExerciseImage ex={ex} className="w-full" eager controls />}
             <div className="space-y-5 p-5 sm:p-7">
               <div>
                 <h2 className="text-2xl font-extrabold">{ex.name}</h2>
@@ -48,7 +60,9 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
                 <ul className="space-y-1.5 text-sm text-mut">{ex.mistakes.map(m => <li key={m} className="flex gap-2"><span className="text-amber-400">•</span>{m}</li>)}</ul>
               </section>
               <ExerciseHistory exId={ex.id} />
-              {videoOf(ex.id) ? (
+              {pro && view === "pro" ? (
+                <p className="text-[11px] text-mut">Video: {pro.channel}, <a className="underline" href={`https://www.youtube.com/watch?v=${pro.id}`} target="_blank" rel="noopener noreferrer">YouTube-da aç</a>. İzah ingilis dilindədir.</p>
+              ) : videoOf(ex.id) ? (
                 <p className="text-[11px] text-mut">Video: {videoOf(ex.id)!.author}, <a className="underline" href={videoOf(ex.id)!.page} target="_blank" rel="noopener noreferrer">wger.de</a>, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> (kiçildilib, səs çıxarılıb)</p>
               ) : <p className="text-[11px] text-mut">Şəkil: {ex.source === "repdb" ? <>Exercise data by <a className="underline" href="https://repdb.co" target="_blank" rel="noopener noreferrer">RepDB (repdb.co)</a></> : <>free-exercise-db (ictimai domen)</>}</p>}
             </div>

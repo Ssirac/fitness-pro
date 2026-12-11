@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Plus, Search, Star, X } from "lucide-react";
+import { Check, Plus, Search, Star, X, PlayCircle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MUSCLES } from "../data/exercises";
 import { LIBRARY } from "../data/library";
@@ -8,6 +8,8 @@ import type { Exercise } from "../types";
 import { defaultReps, EQUIPMENT, equipmentOf } from "../lib/kind";
 import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
+import VideoBadge from "../components/VideoBadge";
+import { youtubeOf } from "../data/youtube";
 
 const uid = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -44,18 +46,18 @@ function AddSheet({ ex, onClose, onAdded }: { ex: Exercise; onClose: () => void;
 
 export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   const { state, dispatch } = useStore();
-  const [eq, setEq] = useState(""), [onlyFav, setOnlyFav] = useState(false);
+  const [eq, setEq] = useState(""), [onlyFav, setOnlyFav] = useState(false), [onlyVideo, setOnlyVideo] = useState(false);
   const [q, setQ] = useState(""), [g, setG] = useState("Hamısı");
   const PAGE = g === "Hamısı" ? 8 : 20; // fewer cards per section in the overview keeps the page light
   const [shown, setShown] = useState<Record<string, number>>({});
-  useEffect(() => setShown({}), [q, g, eq, onlyFav]);
+  useEffect(() => setShown({}), [q, g, eq, onlyFav, onlyVideo]);
   const [adding, setAdding] = useState<Exercise | null>(null);
   const [toast, setToast] = useState("");
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2800); return () => clearTimeout(t); }, [toast]);
 
   const counts = useMemo(() => Object.fromEntries(MUSCLES.map(m => [m, LIBRARY.filter(e => e.group === m).length])), []);
-  const match = (e: Exercise) => (!eq || equipmentOf(e.equipment) === eq) && (!onlyFav || state.favs.includes(e.id)) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(q.trim().toLowerCase());
-  const groups = MUSCLES.filter(m => g === "Hamısı" || g === m).map(m => ({ m, list: LIBRARY.filter(e => e.group === m && match(e)) })).filter(x => x.list.length);
+  const match = (e: Exercise) => (!eq || equipmentOf(e.equipment) === eq) && (!onlyFav || state.favs.includes(e.id)) && (!onlyVideo || !!youtubeOf(e.id)) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(q.trim().toLowerCase());
+  const groups = MUSCLES.filter(m => g === "Hamısı" || g === m).map(m => ({ m, list: LIBRARY.filter(e => e.group === m && match(e)).sort((a, b) => Number(!!youtubeOf(b.id)) - Number(!!youtubeOf(a.id))) })).filter(x => x.list.length);
   const mine = (id: string) => EXTRA_DAY.items.find(i => i.exId === id);
 
   return (
@@ -71,6 +73,7 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
         <select value={eq} onChange={e => setEq(e.target.value)} aria-label="Avadanlığa görə filtr" className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-tx">
           <option value="">Bütün avadanlıqlar</option>{EQUIPMENT.map(x => <option key={x} value={x}>{x}</option>)}</select>
         <button onClick={() => setOnlyFav(v => !v)} aria-pressed={onlyFav} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${onlyFav ? "border-amber-400/60 bg-amber-400/15 text-amber-400" : "border-line bg-card text-mut hover:text-tx"}`}><Star size={15} fill={onlyFav ? "currentColor" : "none"} /> Sevimlilər ({state.favs.length})</button>
+        <button onClick={() => setOnlyVideo(v => !v)} aria-pressed={onlyVideo} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${onlyVideo ? "border-acc bg-acc/20 text-acc2" : "border-line bg-card text-mut hover:text-tx"}`}><PlayCircle size={15} /> Peşəkar videolu</button>
         <span className="text-xs text-mut" role="status">{groups.reduce((n, x) => n + x.list.length, 0)} nəticə</span>
       </div>
 
@@ -83,7 +86,7 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
               const it = mine(e.id);
               return (
                 <article key={e.id} className="overflow-hidden rounded-2xl border border-line bg-card transition hover:border-acc/50">
-                  <button onClick={() => onOpenEx(e.id)} className="block w-full text-left" aria-label={`${e.name} haqqında ətraflı`}><ExerciseImage ex={e} className="w-full" /></button>
+                  <button onClick={() => onOpenEx(e.id)} className="relative block w-full text-left" aria-label={`${e.name} haqqında ətraflı`}><ExerciseImage ex={e} className="w-full" /><VideoBadge exId={e.id} /></button>
                   <div className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div><h3 className="font-bold leading-tight">{e.name}</h3><div className="mt-1 text-xs text-mut">{e.target} · {e.equipment}</div></div>

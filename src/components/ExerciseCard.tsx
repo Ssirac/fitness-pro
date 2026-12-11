@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Link2, Link2Off, NotebookPen, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Link2, Link2Off, NotebookPen, Play, Trophy } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import type { DayPlan, Exercise, PlanItem } from "../types";
 import { useStore } from "../store";
 import { getLog, ik, slot } from "../lib/progress";
 import ExerciseImage from "./ExerciseImage";
+import { youtubeOf } from "../data/youtube";
 import { useRest } from "../rest";
 import { bestWeight, lastPerformance } from "../lib/records";
 import { isTimed } from "../lib/kind";
@@ -52,7 +53,10 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
       className={`group overflow-hidden rounded-2xl border bg-card transition-colors ${log.done ? "border-acc/70" : "border-line hover:border-acc/40"}`}>
       <button onClick={() => onOpen(ex.id)} className="relative block w-full text-left" aria-label={`${ex.name} haqqında ətraflı`}>
         <ExerciseImage ex={ex} className="w-full" />
-        {ssLabel && <span className="absolute bottom-3 left-3 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-black">Superset {ssLabel}</span>}
+        <span className="absolute bottom-3 left-3 flex items-center gap-1.5">
+          {ssLabel && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-black">Superset {ssLabel}</span>}
+          {youtubeOf(ex.id) && <span className="flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white"><Play size={11} fill="currentColor" /> Video</span>}
+        </span>
         <span className="absolute left-3 top-3 grid h-7 min-w-7 place-items-center rounded-full bg-black/70 px-2 text-xs font-bold text-acc2">{index + 1}</span>
         <span className="absolute right-3 top-3 rounded-full btn-grad px-3 py-1 text-xs font-bold">{item.sets} × {item.reps}</span>
         <span className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white opacity-90"><Info size={16} /></span>
