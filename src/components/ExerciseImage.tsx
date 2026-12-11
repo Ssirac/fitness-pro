@@ -2,18 +2,28 @@ import { useEffect, useState } from "react";
 import { Dumbbell } from "lucide-react";
 import type { Exercise } from "../types";
 import { useStore } from "../store";
+import { videoOf } from "../data/videos";
+import ExerciseVideo from "./ExerciseVideo";
 
-interface Props { ex: Exercise; className?: string; eager?: boolean; }
+interface Props { ex: Exercise; className?: string; eager?: boolean; controls?: boolean; }
 
-/** Two-frame exercise nümayişi with skeleton loading and a graceful fallback. */
-export default function ExerciseImage({ ex, className = "", eager }: Props) {
+/** The exercise clip where one exists, otherwise the two-frame nümayiş with skeleton loading and a graceful fallback. */
+export default function ExerciseImage({ ex, className = "", eager, controls }: Props) {
   const { state } = useStore();
+  const clip = videoOf(ex.id);
+  const [broken, setBroken] = useState("");
   const [ok, setOk] = useState<[boolean, boolean]>([false, false]);
   const [bad, setBad] = useState<[boolean, boolean]>([false, false]);
   useEffect(() => { setOk([false, false]); setBad([false, false]); }, [ex.id]);
   const set = (arr: [boolean, boolean], i: 0 | 1): [boolean, boolean] => (i === 0 ? [true, arr[1]] : [arr[0], true]);
   const showFallback = bad[0];
   const animate = state.prefs.animate && ok[1] && !bad[1];
+
+  if (clip && broken !== ex.id) return (
+    <div className={`relative overflow-hidden bg-black ${className}`} style={{ aspectRatio: "3 / 2" }}>
+      <ExerciseVideo key={ex.id} src={clip.src} label={`${ex.name} videosu`} play={state.prefs.animate} controls={controls} onError={() => setBroken(ex.id)} />
+    </div>
+  );
 
   return (
     <div className={`relative overflow-hidden bg-white ${className}`} style={{ aspectRatio: "3 / 2" }}>

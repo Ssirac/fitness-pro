@@ -120,13 +120,14 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.10 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.11 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">
         <ul className="space-y-3 text-sm">
           <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">yuhonas/free-exercise-db <ExternalLink size={13} /></a><div className="text-mut">Hərəkət şəkillərinin böyük hissəsi (kitabxana daxil) — Unlicense (ictimai domen).</div></li>
           <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://github.com/RepDB/exercise-dataset" target="_blank" rel="noopener noreferrer">RepDB/exercise-dataset <ExternalLink size={13} /></a><div className="text-mut">Hanging Knee Raise illüstrasiyası — pulsuz səviyyə, istinad tələb olunur: “Exercise data by <a className="underline" href="https://repdb.co" target="_blank" rel="noopener noreferrer">RepDB (repdb.co)</a>”.</div></li>
+          <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://wger.de" target="_blank" rel="noopener noreferrer">wger.de <ExternalLink size={13} /></a><div className="text-mut">Hərəkət videoları — Goulart və başqa müəlliflər, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Videolar kiçildilib, 15 saniyəyə qısaldılıb və səsi çıxarılıb.</div></li>
           <li className="text-mut">İnterfeys React, Tailwind CSS, Framer Motion (motion.dev), Lucide və Recharts ilə qurulub — hamısı MIT lisenziyalıdır.</li>
           <li className="text-mut">plataformafitness/exercises-library yoxlanıldı, lakin istifadə edilmədi: GIF-lər © Gym Visual-dır və sərbəst istifadə üçün deyil.</li>
         </ul>
