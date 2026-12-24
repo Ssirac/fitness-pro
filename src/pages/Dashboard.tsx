@@ -9,7 +9,7 @@ import { EXTRA_DAY, PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate } from "../lib/date";
-import { completedDays, currentDay, dayStats, history, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { completedDays, currentDay, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
 import StatCard from "../components/StatCard";
@@ -23,6 +23,7 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
   const weeks = recentWeeks(6).map(w => ({ w: w.slice(5), pct: weekStats(state, w).pct }));
   const hist = history(state).slice(0, 4);
   const name = state.prefs.name.trim();
+  const focus = day.items.find((it, i) => !getLog(state, wk, day.id, it.exId, ik(it, i)).done) ?? day.items[0];
 
   return (
     <div className="space-y-8">
@@ -39,10 +40,14 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
         </section>
       )}
 
-      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-3xl border border-acc/40 bg-gradient-to-br from-[#2a1260] via-card to-card">
-        <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1.2fr_1fr]">
-          <div className="flex flex-col">
-            <span className="w-fit rounded-full bg-acc/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-acc2">{isToday ? "Bu gün" : "Növbəti məşq"} · {day.name} · {day.label}</span>
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-3xl border border-line bg-card">
+        <div className="grid lg:grid-cols-[1.35fr_1fr]">
+          <figure className="relative flex flex-col justify-center bg-stage">
+            <ExerciseImage key={focus.exId} ex={EX_MAP[focus.exId]} className="w-full" eager />
+            <figcaption className="absolute left-3 top-3 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white">{ds.done === ds.total ? "" : "Növbədə: "}{EX_MAP[focus.exId].name} · {focus.sets} × {focus.reps}</figcaption>
+          </figure>
+          <div className="flex flex-col p-5 sm:p-7">
+            <span className="w-fit rounded-full bg-acc/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-acc2">{isToday ? "Bu gün" : "Növbəti məşq"} · {day.name} · {day.label}</span>
             <h2 className="mt-3 text-3xl font-extrabold">{day.focus}</h2>
             <p className="mt-1 text-sm text-mut">{day.items.length} hərəkət · {day.items.reduce((s, i) => s + i.sets, 0)} set</p>
             <div className="mt-5 flex items-center gap-5">
@@ -53,9 +58,9 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
               <Play size={18} fill="currentColor" /> {ds.done === 0 ? "Məşqə başla" : ds.done === ds.total ? "Məşqə bax" : "Məşqə davam et"}
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-2 self-center md:grid-cols-2">
-            {day.items.slice(0, 4).map(it => <ExerciseImage key={it.exId} ex={EX_MAP[it.exId]} className="rounded-xl" />)}
-          </div>
+        </div>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto border-t border-line p-3" aria-label="Bu məşqin hərəkətləri">
+          {day.items.map(it => <ExerciseImage key={it.exId} ex={EX_MAP[it.exId]} className="w-32 shrink-0 rounded-xl sm:w-40" />)}
         </div>
       </motion.section>
 
@@ -107,11 +112,11 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={weeks} margin={{ left: -20, right: 8, top: 5 }}>
-                <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#A855F7" stopOpacity={.6} /><stop offset="1" stopColor="#9333EA" stopOpacity={0} /></linearGradient></defs>
+                <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E5483B" stopOpacity={.6} /><stop offset="1" stopColor="#D63A2F" stopOpacity={0} /></linearGradient></defs>
                 <CartesianGrid stroke="var(--line)" vertical={false} />
                 <XAxis dataKey="w" stroke="var(--mut)" fontSize={11} tickLine={false} /><YAxis domain={[0, 100]} stroke="var(--mut)" fontSize={11} tickLine={false} unit="%" />
                 <Tooltip contentStyle={{ background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12 }} formatter={(v) => [`${v}%`, "Tamamlandı"]} labelFormatter={l => `${l} həftəsi`} />
-                <Area type="monotone" dataKey="pct" stroke="#A855F7" strokeWidth={3} fill="url(#ag)" />
+                <Area type="monotone" dataKey="pct" stroke="#E5483B" strokeWidth={3} fill="url(#ag)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

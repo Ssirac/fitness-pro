@@ -46,7 +46,7 @@ export default function BodyCard() {
         <div className="mt-5 h-48"><ResponsiveContainer width="100%" height="100%"><LineChart data={series} margin={{ left: -10 }}>
           <CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="d" stroke="var(--mut)" fontSize={11} tickLine={false} /><YAxis domain={["auto", "auto"]} stroke="var(--mut)" fontSize={11} tickLine={false} />
           <Tooltip {...tip} formatter={(v) => [`${v} kq`, "Çəki"]} />
-          <Line type="monotone" dataKey="kg" stroke="#A855F7" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
+          <Line type="monotone" dataKey="kg" stroke="#E5483B" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
       )}
       {dates.length > 0 && (
         <ul className="mt-4 divide-y divide-line text-sm">

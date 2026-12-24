@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Plus, Search, Star, X, PlayCircle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MUSCLES } from "../data/exercises";
-import { LIBRARY } from "../data/library";
+import { MUSCLES, SHOWN } from "../data/exercises";
+import { LIBRARY as ALL } from "../data/library";
 import { EXTRA_DAY, EXTRA_ID } from "../data/program";
 import type { Exercise } from "../types";
 import { defaultReps, EQUIPMENT, equipmentOf } from "../lib/kind";
@@ -10,6 +10,8 @@ import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
 import VideoBadge from "../components/VideoBadge";
 import { youtubeOf } from "../data/youtube";
+
+const LIBRARY = ALL.filter(e => SHOWN.includes(e));
 
 const uid = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -62,11 +64,11 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
 
   return (
     <div className="space-y-6">
-      <header><h1 className="text-3xl font-black">Əlavə hərəkətlər</h1><p className="text-mut">{LIBRARY.length} əlavə hərəkət əzələ bölmələrinə ayrılıb. Əsas proqramın dəyişmir; seçdiklərin ayrıca "Əlavə məşq"da toplanır.</p></header>
+      <header><h1 className="text-3xl font-black">Əlavə hərəkətlər</h1><p className="text-mut">{LIBRARY.length} animasiyalı hərəkət əzələ bölmələrinə ayrılıb. Əsas proqramın dəyişmir; seçdiklərin ayrıca "Əlavə məşq"da toplanır.</p></header>
       <label className="relative block"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mut" />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Əlavə hərəkətlərdə axtar" className="w-full rounded-xl border border-line bg-card py-3 pl-10 pr-3 text-sm" /></label>
       <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Əzələ bölməsi">
-        {["Hamısı", ...MUSCLES].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}{m !== "Hamısı" && <span className="ml-1.5 opacity-70">{counts[m]}</span>}</button>)}
+        {["Hamısı", ...MUSCLES.filter(m => counts[m])].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}{m !== "Hamısı" && <span className="ml-1.5 opacity-70">{counts[m]}</span>}</button>)}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

@@ -15,7 +15,7 @@ export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }
   const list = EXERCISES.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-6">
-      <header><h1 className="text-3xl font-black">Hərəkət qalereyası</h1><p className="text-mut">Proqramındakı {EXERCISES.length} hərəkət, nümayiş və peşəkar izah videoları ilə.</p></header>
+      <header><h1 className="text-3xl font-black">Hərəkət qalereyası</h1><p className="text-mut">Proqramındakı {EXERCISES.length} hərəkət, 3D animasiya və peşəkar izah videoları ilə.</p></header>
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="relative flex-1"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mut" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Hərəkət axtar" className="w-full rounded-xl border border-line bg-card py-3 pl-10 pr-3 text-sm" /></label>

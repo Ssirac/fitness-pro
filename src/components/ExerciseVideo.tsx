@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-interface Props { src: string; label: string; play: boolean; controls?: boolean; onError: () => void; }
+interface Props { src: string; poster: string; label: string; play: boolean; onError: () => void; }
 
 /** A silent looping clip that is only downloaded and played while it is on screen. */
-export default function ExerciseVideo({ src, label, play, controls, onError }: Props) {
+export default function ExerciseVideo({ src, poster, label, play, onError }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false), [visible, setVisible] = useState(false);
   const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,8 +22,8 @@ export default function ExerciseVideo({ src, label, play, controls, onError }: P
     else el.pause();
   }, [near, visible, auto]);
   return (
-    <video ref={ref} src={near ? `${src}#t=0.1` : undefined} muted loop playsInline preload="metadata" controls={controls}
+    <video ref={ref} src={near ? src : undefined} poster={near ? poster : undefined} muted loop playsInline preload="metadata"
       aria-label={label} onError={() => near && onError()}
-      className={`absolute inset-0 h-full w-full ${controls ? "object-contain" : "object-cover"}`} />
+      className={`absolute inset-0 h-full w-full object-contain`} />
   );
 }

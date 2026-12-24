@@ -1,5 +1,6 @@
 import type { Exercise, Muscle, Source } from "../types";
 import { LIBRARY } from "./library";
+import { ANIMS } from "./anims";
 
 const base = import.meta.env.BASE_URL;
 const fr = (id: string, ext = "jpg"): [string, string] => [`${base}exercises/${id}/0.${ext}`, `${base}exercises/${id}/1.${ext}`];
@@ -90,5 +91,7 @@ export const EXERCISES: Exercise[] = [
 ];
 
 export const ALL_EXERCISES: Exercise[] = [...EXERCISES, ...LIBRARY];
+/** Offered in lists and pickers. The rest stay in EX_MAP so saved programs and history keep working. */
+export const SHOWN: Exercise[] = ALL_EXERCISES.filter(e => e.id in ANIMS);
 export const EX_MAP: Record<string, Exercise> = Object.fromEntries(ALL_EXERCISES.map(e => [e.id, e]));
 export const MUSCLES: Muscle[] = ["Sinə", "Çiyin", "Kürək", "Biceps", "Triceps", "Ön qol", "Ayaq", "Qarın", "Kardio", "Dartınma"];

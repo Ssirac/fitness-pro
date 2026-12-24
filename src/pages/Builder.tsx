@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUp, Check, Play, Plus, Search, Trash2, X } from "lucide-react";
-import { ALL_EXERCISES, EX_MAP, MUSCLES } from "../data/exercises";
+import { SHOWN, EX_MAP, MUSCLES } from "../data/exercises";
 import { customActive, customId, WEEKDAYS } from "../data/program";
 import { defaultReps } from "../lib/kind";
 import { useStore } from "../store";
@@ -20,7 +20,7 @@ function Picker({ dayId, title, onClose, onOpenEx }: { dayId: string; title: str
   const items = state.custom[dayId] ?? [];
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return ALL_EXERCISES.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(s));
+    return SHOWN.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(s));
   }, [q, g]);
   const toggle = (e: Exercise) => {
     const have = items.find(i => i.exId === e.id);
@@ -39,7 +39,7 @@ function Picker({ dayId, title, onClose, onOpenEx }: { dayId: string; title: str
           <label className="relative block"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mut" />
             <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Hərəkət axtar" className="w-full rounded-xl border border-line bg-card2 py-2.5 pl-10 pr-3 text-sm" /></label>
           <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Əzələ bölməsi">
-            {["Hamısı", ...MUSCLES].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${g === m ? "btn-grad" : "border border-line bg-card2 text-mut"}`}>{m}</button>)}
+            {["Hamısı", ...MUSCLES.filter(m => SHOWN.some(e => e.group === m))].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${g === m ? "btn-grad" : "border border-line bg-card2 text-mut"}`}>{m}</button>)}
           </div>
         </div>
         <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 pb-5">

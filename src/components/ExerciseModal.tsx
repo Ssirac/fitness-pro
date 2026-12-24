@@ -7,6 +7,7 @@ import ExerciseHistory from "./ExerciseHistory";
 import { videoOf } from "../data/videos";
 import { youtubeOf } from "../data/youtube";
 import ProVideo from "./ProVideo";
+import ExercisePlayer from "./ExercisePlayer";
 
 export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; onClose: () => void }) {
   const [view, setView] = useState<"demo" | "pro">("demo");
@@ -29,15 +30,15 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
             className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card sm:max-w-3xl sm:rounded-3xl">
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card/95 px-4 py-2.5 backdrop-blur">
               {pro ? (
-                <div className="flex gap-1 rounded-xl bg-card2 p-1" role="group" aria-label="Video növü">
-                  {([["demo", "Nümayiş", Repeat], ["pro", "Peşəkar video", PlayCircle]] as const).map(([k, label, Icon]) => (
+                <div className="flex gap-1 rounded-xl bg-card2 p-1" role="group" aria-label="Göstərmə növü">
+                  {([["demo", "Animasiya", Repeat], ["pro", "Peşəkar video", PlayCircle]] as const).map(([k, label, Icon]) => (
                     <button key={k} onClick={() => setView(k)} aria-pressed={view === k} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === k ? "btn-grad" : "text-mut hover:text-tx"}`}><Icon size={14} /> {label}</button>
                   ))}
                 </div>
               ) : <span className="text-xs font-bold uppercase tracking-widest text-mut">{ex.group}</span>}
               <button autoFocus onClick={onClose} aria-label="Bağla" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-card2 text-tx hover:border-acc"><X size={18} /></button>
             </div>
-            {pro && view === "pro" ? <ProVideo key={ex.id} id={pro.id} channel={pro.channel} name={ex.name} /> : <ExerciseImage ex={ex} className="w-full" eager controls />}
+            {pro && view === "pro" ? <ProVideo key={ex.id} id={pro.id} channel={pro.channel} name={ex.name} /> : videoOf(ex.id) ? <ExercisePlayer key={ex.id} clip={videoOf(ex.id)!} name={ex.name} /> : <ExerciseImage ex={ex} className="w-full" eager />}
             <div className="space-y-5 p-5 sm:p-7">
               <div>
                 <h2 className="text-2xl font-extrabold">{ex.name}</h2>
@@ -63,7 +64,7 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
               {pro && view === "pro" ? (
                 <p className="text-[11px] text-mut">Video: {pro.channel}, <a className="underline" href={`https://www.youtube.com/watch?v=${pro.id}`} target="_blank" rel="noopener noreferrer">YouTube-da aç</a>. İzah ingilis dilindədir.</p>
               ) : videoOf(ex.id) ? (
-                <p className="text-[11px] text-mut">Video: {videoOf(ex.id)!.author}, <a className="underline" href={videoOf(ex.id)!.page} target="_blank" rel="noopener noreferrer">wger.de</a>, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> (kiçildilib, səs çıxarılıb)</p>
+                <p className="text-[11px] text-mut">3D animasiya: <a className="underline" href="https://github.com/alejacre/open-exercise-animations" target="_blank" rel="noopener noreferrer">open-exercise-animations</a> (CC0) və onun modeli əsasında hazırlananlar</p>
               ) : <p className="text-[11px] text-mut">Şəkil: {ex.source === "repdb" ? <>Exercise data by <a className="underline" href="https://repdb.co" target="_blank" rel="noopener noreferrer">RepDB (repdb.co)</a></> : <>free-exercise-db (ictimai domen)</>}</p>}
             </div>
           </motion.div>

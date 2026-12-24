@@ -5,10 +5,10 @@ import { useStore } from "../store";
 import { videoOf } from "../data/videos";
 import ExerciseVideo from "./ExerciseVideo";
 
-interface Props { ex: Exercise; className?: string; eager?: boolean; controls?: boolean; }
+interface Props { ex: Exercise; className?: string; eager?: boolean; }
 
 /** The exercise clip where one exists, otherwise the two-frame nümayiş with skeleton loading and a graceful fallback. */
-export default function ExerciseImage({ ex, className = "", eager, controls }: Props) {
+export default function ExerciseImage({ ex, className = "", eager }: Props) {
   const { state } = useStore();
   const clip = videoOf(ex.id);
   const [broken, setBroken] = useState("");
@@ -20,8 +20,8 @@ export default function ExerciseImage({ ex, className = "", eager, controls }: P
   const animate = state.prefs.animate && ok[1] && !bad[1];
 
   if (clip && broken !== ex.id) return (
-    <div className={`relative overflow-hidden bg-black ${className}`} style={{ aspectRatio: "3 / 2" }}>
-      <ExerciseVideo key={ex.id} src={clip.src} label={`${ex.name} videosu`} play={state.prefs.animate} controls={controls} onError={() => setBroken(ex.id)} />
+    <div className={`relative overflow-hidden bg-stage ${className}`} style={{ aspectRatio: "16 / 9" }}>
+      <ExerciseVideo key={ex.id} src={clip.src} poster={clip.poster} label={`${ex.name} 3D animasiyası`} play={state.prefs.animate} onError={() => setBroken(ex.id)} />
     </div>
   );
 
@@ -29,7 +29,7 @@ export default function ExerciseImage({ ex, className = "", eager, controls }: P
     <div className={`relative overflow-hidden bg-white ${className}`} style={{ aspectRatio: "3 / 2" }}>
       {!ok[0] && !showFallback && <div className="skeleton absolute inset-0" aria-hidden />}
       {showFallback ? (
-        <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#2a1450] to-[#9333EA] text-white" role="img" aria-label={`${ex.name} (şəkil əlçatan deyil)`}>
+        <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#2b2d31] to-acc text-white" role="img" aria-label={`${ex.name} (şəkil əlçatan deyil)`}>
           <div className="text-center"><Dumbbell className="mx-auto mb-1" size={36} /><div className="text-xs font-semibold opacity-90">{ex.group}</div></div>
         </div>
       ) : (

@@ -81,7 +81,7 @@ export function RestProvider({ children }: { children: ReactNode }) {
               </div>
               <div className="relative mx-auto grid h-40 w-40 place-items-center">
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
-                  <defs><linearGradient id="rtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9333EA" /><stop offset="1" stopColor="#C084FC" /></linearGradient></defs>
+                  <defs><linearGradient id="rtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#D63A2F" /><stop offset="1" stopColor="#FF8A7A" /></linearGradient></defs>
                   <circle cx="60" cy="60" r={R} fill="none" stroke="var(--line)" strokeWidth="8" />
                   <circle cx="60" cy="60" r={R} fill="none" stroke={finished ? "#34D399" : "url(#rtg)"} strokeWidth="8" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - pct)} style={{ transition: "stroke-dashoffset .25s linear" }} />
                 </svg>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUp, Plus, Search, Trash2, X } from "lucide-react";
-import { ALL_EXERCISES, EX_MAP } from "../data/exercises";
+import { SHOWN, EX_MAP } from "../data/exercises";
 import type { PlanItem, Program } from "../types";
 import { defaultReps } from "../lib/kind";
 import { newId } from "../lib/share";
@@ -16,7 +16,7 @@ export default function ProgramEditor({ initial, onSave, onClose }: { initial: P
   const setItem = (uid: string, patch: Partial<PlanItem>) => setDay({ items: day.items.map(i => (i.uid === uid ? { ...i, ...patch } : i)) });
   const up = (i: number) => { const items = [...day.items]; [items[i - 1], items[i]] = [items[i], items[i - 1]]; setDay({ items }); };
   const term = q.trim().toLowerCase();
-  const found = term.length < 2 ? [] : ALL_EXERCISES.filter(e => (e.name + e.group + e.target).toLowerCase().includes(term)).slice(0, 8);
+  const found = term.length < 2 ? [] : SHOWN.filter(e => (e.name + e.group + e.target).toLowerCase().includes(term)).slice(0, 8);
   const total = p.days.reduce((n, d) => n + d.items.length, 0);
 
   return (

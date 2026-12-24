@@ -47,7 +47,7 @@ export default function Settings() {
             </div></div>
           <div className="flex items-center justify-between rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
             <div><div className="font-semibold text-tx">Animasiyalı nümayişlər</div><div className="text-xs text-mut">Hərəkət kadrları arasında keçid</div></div>
-            <input type="checkbox" checked={p.animate} onChange={e => dispatch({ t: "prefs", p: { animate: e.target.checked } })} className="h-5 w-5 accent-purple-600" aria-label="Animasiyalı nümayişlər" />
+            <input type="checkbox" checked={p.animate} onChange={e => dispatch({ t: "prefs", p: { animate: e.target.checked } })} className="h-5 w-5 accent-acc" aria-label="Animasiyalı nümayişlər" />
           </div>
         </div>
       </Card>
@@ -58,7 +58,7 @@ export default function Settings() {
       <Card title="Məşq zamanı">
         <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
           <span><span className="block font-semibold text-tx">Ekran sönməsin</span><span className="text-xs text-mut">"Məşq" səhifəsi açıq olanda (brauzer dəstəkləyirsə)</span></span>
-          <input type="checkbox" checked={p.keepAwake} onChange={e => dispatch({ t: "prefs", p: { keepAwake: e.target.checked } })} className="h-5 w-5 accent-purple-600" />
+          <input type="checkbox" checked={p.keepAwake} onChange={e => dispatch({ t: "prefs", p: { keepAwake: e.target.checked } })} className="h-5 w-5 accent-acc" />
         </label>
       </Card>
 
@@ -69,10 +69,10 @@ export default function Settings() {
               {[30, 45, 60, 90, 120, 180].map(n => <option key={n} value={n}>{n >= 120 ? n / 60 + " dəq" : n + " san"}</option>)}</select></label>
           <div className="flex items-center justify-between rounded-xl border border-line bg-card2 px-4 py-3 text-sm sm:col-span-1">
             <div><div className="font-semibold text-tx">Avtomatik başlat</div><div className="text-xs text-mut">Hərəkəti tamamlayanda</div></div>
-            <input type="checkbox" checked={p.autoRest} onChange={e => dispatch({ t: "prefs", p: { autoRest: e.target.checked } })} className="h-5 w-5 accent-purple-600" aria-label="İstirahət taymerini avtomatik başlat" /></div>
+            <input type="checkbox" checked={p.autoRest} onChange={e => dispatch({ t: "prefs", p: { autoRest: e.target.checked } })} className="h-5 w-5 accent-acc" aria-label="İstirahət taymerini avtomatik başlat" /></div>
           <div className="flex items-center justify-between rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
             <div><div className="font-semibold text-tx">Səs və vibrasiya</div><div className="text-xs text-mut">Sonda siqnal</div></div>
-            <input type="checkbox" checked={p.restSound} onChange={e => dispatch({ t: "prefs", p: { restSound: e.target.checked } })} className="h-5 w-5 accent-purple-600" aria-label="Taymer səsi" /></div>
+            <input type="checkbox" checked={p.restSound} onChange={e => dispatch({ t: "prefs", p: { restSound: e.target.checked } })} className="h-5 w-5 accent-acc" aria-label="Taymer səsi" /></div>
         </div>
       </Card>
 
@@ -120,14 +120,14 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.13 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.14 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Brauzer menyusundan "Əsas ekrana əlavə et" ilə tətbiq kimi quraşdıra bilərsən. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">
         <ul className="space-y-3 text-sm">
           <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">yuhonas/free-exercise-db <ExternalLink size={13} /></a><div className="text-mut">Hərəkət şəkillərinin böyük hissəsi (kitabxana daxil) — Unlicense (ictimai domen).</div></li>
           <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://github.com/RepDB/exercise-dataset" target="_blank" rel="noopener noreferrer">RepDB/exercise-dataset <ExternalLink size={13} /></a><div className="text-mut">Hanging Knee Raise illüstrasiyası — pulsuz səviyyə, istinad tələb olunur: “Exercise data by <a className="underline" href="https://repdb.co" target="_blank" rel="noopener noreferrer">RepDB (repdb.co)</a>”.</div></li>
-          <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://wger.de" target="_blank" rel="noopener noreferrer">wger.de <ExternalLink size={13} /></a><div className="text-mut">Hərəkət videoları — Goulart və başqa müəlliflər, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Videolar kiçildilib, 15 saniyəyə qısaldılıb və səsi çıxarılıb.</div></li>
+          <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://github.com/alejacre/open-exercise-animations" target="_blank" rel="noopener noreferrer">alejacre/open-exercise-animations <ExternalLink size={13} /></a><div className="text-mut">3D hərəkət animasiyaları (media CC0). Bir hissəsi onun modeli əsasında Blender-də düzəldilib və ya yenidən hazırlanıb. 3D baxış üçün bədən modeli OpenGym3D-dəndir (MIT), three.js (MIT) ilə göstərilir.</div></li>
           <li><a className="inline-flex items-center gap-1 font-semibold text-acc2 underline" href="https://www.youtube.com/@ScottHermanFitness" target="_blank" rel="noopener noreferrer">YouTube izah videoları <ExternalLink size={13} /></a><div className="text-mut">Peşəkar videoların çoxu ScottHermanFitness kanalındandır; hər videonun altında müəllifi yazılıb. Videolar YouTube-dan yerləşdirilir, kopyalanmır və internet tələb edir. Pleyeri yalnız “play” basanda yüklənir.</div></li>
           <li className="text-mut">İnterfeys React, Tailwind CSS, Framer Motion (motion.dev), Lucide və Recharts ilə qurulub — hamısı MIT lisenziyalıdır.</li>
           <li className="text-mut">plataformafitness/exercises-library yoxlanıldı, lakin istifadə edilmədi: GIF-lər © Gym Visual-dır və sərbəst istifadə üçün deyil.</li>

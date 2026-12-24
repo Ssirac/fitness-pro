@@ -60,15 +60,15 @@ export default function Progress() {
           <h2 className="mb-4 font-bold">Həftəlik tamamlanma (%)</h2>
           <div className="h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={completion} margin={{ left: -20 }}>
             <CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="w" stroke="var(--mut)" fontSize={11} tickLine={false} /><YAxis domain={[0, 100]} stroke="var(--mut)" fontSize={11} tickLine={false} />
-            <Tooltip {...tip} cursor={{ fill: "rgba(147,51,234,.12)" }} formatter={(v) => [`${v}%`, "Tamamlandı"]} labelFormatter={l => `${l} həftəsi`} />
-            <Bar dataKey="pct" fill="#A855F7" radius={[8, 8, 0, 0]} /></BarChart></ResponsiveContainer></div>
+            <Tooltip {...tip} cursor={{ fill: "rgba(214,58,47,.12)" }} formatter={(v) => [`${v}%`, "Tamamlandı"]} labelFormatter={l => `${l} həftəsi`} />
+            <Bar dataKey="pct" fill="#E5483B" radius={[8, 8, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </section>
         <section className="rounded-2xl border border-line bg-card p-5">
           <h2 className="mb-4 font-bold">Həftəlik həcm (kq)</h2>
           <div className="h-56"><ResponsiveContainer width="100%" height="100%"><LineChart data={volume} margin={{ left: -10 }}>
             <CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="w" stroke="var(--mut)" fontSize={11} tickLine={false} /><YAxis stroke="var(--mut)" fontSize={11} tickLine={false} />
             <Tooltip {...tip} formatter={(v) => [`${Number(v).toLocaleString()} kq`, "Həcm"]} labelFormatter={l => `${l} həftəsi`} />
-            <Line type="monotone" dataKey="kg" stroke="#9333EA" strokeWidth={3} dot={{ r: 4, fill: "#A855F7" }} /></LineChart></ResponsiveContainer></div>
+            <Line type="monotone" dataKey="kg" stroke="#D63A2F" strokeWidth={3} dot={{ r: 4, fill: "#E5483B" }} /></LineChart></ResponsiveContainer></div>
           <p className="mt-2 text-xs text-mut">Həm çəki, həm təkrar yazılmış tamamlanmış hərəkətlər sayılır.</p>
         </section>
       </div>
@@ -83,7 +83,7 @@ export default function Progress() {
         <div className="h-56"><ResponsiveContainer width="100%" height="100%"><LineChart data={weightSeries} margin={{ left: -10 }}>
           <CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="w" stroke="var(--mut)" fontSize={11} tickLine={false} /><YAxis stroke="var(--mut)" fontSize={11} tickLine={false} />
           <Tooltip {...tip} formatter={(v) => [`${v} kq`, EX_MAP[exId].name]} labelFormatter={l => `${l} həftəsi`} />
-          <Line type="monotone" dataKey="kg" connectNulls stroke="#A855F7" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
+          <Line type="monotone" dataKey="kg" connectNulls stroke="#E5483B" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
         {weightSeries.every(p => p.kg === null) && <p className="mt-2 text-xs text-mut">Bu hərəkət üçün hələ çəki yazılmayıb.</p>}
       </section>
 

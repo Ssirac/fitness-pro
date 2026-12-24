@@ -10,7 +10,7 @@ export default function OfflineCard() {
   const { state } = useStore();
   const [done, setDone] = useState(0), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   const ids = new Set([...BASE, EXTRA_DAY].flatMap(d => d.items.map(i => i.exId)).concat(state.favs));
-  const urls = [...ids].flatMap(id => { const clip = videoOf(id); return clip ? [clip.src] : EX_MAP[id]?.frames ?? []; });
+  const urls = [...ids].flatMap(id => { const clip = videoOf(id); return clip ? [clip.src, clip.poster] : EX_MAP[id]?.frames ?? []; });
   const run = async () => {
     setBusy(true); setDone(0); setMsg("");
     try {
@@ -22,8 +22,8 @@ export default function OfflineCard() {
   if (!offlineSupported()) return <p className="text-sm text-mut">Bu brauzer oflayn yaddaşı dəstəkləmir.</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-mut">Zalda internet zəifdirsə, proqram, əlavə məşq və sevimli hərəkətlərinin video və şəkillərini ({ids.size} hərəkət) əvvəlcədən yüklə.</p>
-      <button onClick={run} disabled={busy} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold disabled:opacity-50"><DownloadCloud size={16} /> {busy ? `Yüklənir ${done}/${urls.length}` : "Video və şəkilləri yüklə"}</button>
+      <p className="text-sm text-mut">Zalda internet zəifdirsə, proqram, əlavə məşq və sevimli hərəkətlərinin animasiyalarını ({ids.size} hərəkət) əvvəlcədən yüklə.</p>
+      <button onClick={run} disabled={busy} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold disabled:opacity-50"><DownloadCloud size={16} /> {busy ? `Yüklənir ${done}/${urls.length}` : "Animasiyaları yüklə"}</button>
       {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
     </div>
   );
