@@ -28,7 +28,7 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
           <motion.div role="dialog" aria-modal="true" aria-label={ex.name} onClick={e => e.stopPropagation()}
             initial={{ y: 60, opacity: 0, scale: .98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }}
             className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card sm:max-w-3xl sm:rounded-3xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card/95 px-4 py-2.5 backdrop-blur">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-2.5">
               {pro ? (
                 <div className="flex gap-1 rounded-xl bg-card2 p-1" role="group" aria-label="Göstərmə növü">
                   {([["demo", "Animasiya", Repeat], ["pro", "Peşəkar video", PlayCircle]] as const).map(([k, label, Icon]) => (
@@ -52,7 +52,7 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
                 <h3 className="mb-2 flex items-center gap-2 font-bold text-acc2"><ListChecks size={18} /> Necə icra olunur</h3>
                 <ol className="space-y-2">
                   {ex.instructions.map((s, i) => (
-                    <li key={i} className="flex gap-3 text-sm"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-acc/25 text-xs font-bold text-acc2">{i + 1}</span><span className="text-tx/90">{s}</span></li>
+                    <li key={i} className="flex gap-3 text-sm"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-acc/25 text-xs font-bold text-acc2">{i + 1}</span><span className="text-tx">{s}</span></li>
                   ))}
                 </ol>
               </section>

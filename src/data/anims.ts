@@ -343,9 +343,32 @@ export const ANIMS: Record<string, string> = {
   wextdb: "wextdb",
   wcurlcable: "wcurlcable",
   wcurlback: "wcurlback",
+  treadwalk: "treadwalk",
+  treadjog: "treadjog",
+  treadrun: "treadrun",
+  outrun: "outrun",
+  jumpjack: "jumpjack",
+  ropejump: "ropejump",
+  bikestat: "bikestat",
+  bikerec: "bikerec",
+  elliptical: "elliptical",
+  stairs: "stairs",
+  rowerg: "rowerg",
+  jumpsquat: "jumpsquat",
+  starjump: "starjump",
+  tuckjump: "tuckjump",
+  rocketjump: "rocketjump",
+  farmer: "farmer",
+  bwlunge: "bwlunge",
+  walklunge: "walklunge",
+  fbarlunge: "fbarlunge",
+  splitjump: "splitjump",
+  highknees: "highknees",
+  sledpush: "sledpush",
+  ropes: "ropes",
 };
 
 /** Temp (saniyə): güc fazası, qayıdış və hər yarıdan sonra pauza. */
 export const TEMPO = { up: 1.2, down: 2.1, pause: 0.35 };
-export const LOWER_FIRST = new Set(["arnold", "barbell-close-grip-bench-press", "barbell-deadlift", "barbell-good-morning", "barbell-hip-thrust", "barbell-incline-bench-press", "barbell-overhead-press", "barbell-overhead-triceps-extension", "barbell-split-squat", "barbell-sumo-deadlift", "barlunge", "bench", "bench-dip", "bodyweight-squat", "boxsquat", "butterfly", "cableshp", "chestdips", "closedb", "closepush", "dbfloor", "dbsldl", "dbsquat", "dbtriext", "decdbfly", "declbb", "declpress", "declpush", "decsmith", "deficitdead", "dumbbell-bench-press", "dumbbell-forward-lunge", "dumbbell-goblet-squat", "dumbbell-pullover", "dumbbell-reverse-lunge", "dumbbell-split-squat", "dumbbell-sumo-squat", "ezskull", "fcableflat", "fhacksq", "floorpress", "fly", "frontsquat", "hammerincl", "hyper", "incdb", "incflye", "inclcable", "inclcablepress", "inclpush", "inclpushwide", "levshpress", "lying-leg-raise", "lyingdbtri", "machpress", "milseated", "neutralbench", "ohsquat", "onearmbench", "onearmfloor", "onearmshp", "palmsinpress", "push-up", "rackpull", "rdl", "seatedshp", "seatedtri", "shpress", "smithbench", "smithclose", "smithincl", "smithshp", "smithsldl", "smithsquat", "squat", "squatnarrow", "standingtri", "stifdl", "tridips", "wide-push-up", "wideStiff", "widebb", "widesq", "zercher"]);
-export const STEADY = new Set(["airbike", "altdbcurl", "altdbpress", "altham", "altinc", "deadbug", "flutter", "heeltouch", "mountain-climber", "plank", "russian", "scissor", "sidebridge"]);
+export const LOWER_FIRST = new Set(["abroll", "abroller", "arnold", "barbell-close-grip-bench-press", "barbell-deadlift", "barbell-good-morning", "barbell-hip-thrust", "barbell-incline-bench-press", "barbell-overhead-press", "barbell-overhead-triceps-extension", "barbell-split-squat", "barbell-sumo-deadlift", "barlunge", "bench", "bench-dip", "bodyweight-squat", "boxsquat", "butterfly", "cableshp", "chestdips", "closedb", "closepush", "dbfloor", "dbsldl", "dbsquat", "dbtriext", "decdbfly", "declbb", "declpress", "declpush", "decsmith", "deficitdead", "dumbbell-bench-press", "dumbbell-forward-lunge", "dumbbell-goblet-squat", "dumbbell-pullover", "dumbbell-reverse-lunge", "dumbbell-split-squat", "dumbbell-sumo-squat", "ezskull", "fcableflat", "fhacksq", "floorpress", "fly", "fnordic", "frontsquat", "hammerincl", "handstand", "hyper", "incdb", "incflye", "inclcable", "inclcablepress", "inclpush", "inclpushwide", "levshpress", "lying-leg-raise", "lyingdbtri", "machpress", "milseated", "neutralbench", "ohsquat", "onearmbench", "onearmfloor", "onearmshp", "palmsinpress", "pistol", "push-up", "rackpull", "rdl", "seatedshp", "seatedtri", "shpress", "smithbench", "smithclose", "smithincl", "smithshp", "smithsldl", "smithsquat", "squat", "squatnarrow", "st_cat", "st_chestwall", "st_child", "st_hamstr", "st_hipflex", "st_quad", "standingtri", "stifdl", "tridips", "wide-push-up", "wideStiff", "widebb", "widesq", "zercher"]);
+export const STEADY = new Set(["airbike", "altdbcurl", "altdbpress", "altham", "altinc", "bikerec", "bikestat", "boxjump", "burpee", "bwlunge", "deadbug", "elliptical", "farmer", "fbarlunge", "flutter", "heeltouch", "highknees", "jumpjack", "jumpsquat", "mountain-climber", "outrun", "plank", "rocketjump", "ropejump", "ropes", "russian", "scissor", "sidebridge", "sledpush", "splitjump", "st_armcircle", "st_hipcircle", "st_inchworm", "st_shcircle", "stairs", "starjump", "treadjog", "treadrun", "treadwalk", "tuckjump", "walklunge"]);
