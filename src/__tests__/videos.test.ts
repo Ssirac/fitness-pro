@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANIMS } from "../data/anims";
-import { EX_MAP, SHOWN } from "../data/exercises";
+import { EX_MAP, nameKey, SHOWN } from "../data/exercises";
 import { BASE, EXTRA_DAY } from "../data/program";
 import { modelTime, phaseAt } from "../data/videos";
 
@@ -30,5 +30,6 @@ describe("exercise animations", () => {
   it("cover the whole program and everything offered to pick", () => {
     for (const i of [...BASE, EXTRA_DAY].flatMap(d => d.items)) expect(ANIMS[i.exId], i.exId).toBeDefined();
     expect(SHOWN.every(e => ANIMS[e.id])).toBe(true);
+    expect(new Set(SHOWN.map(e => nameKey(e.name))).size, "no name twice").toBe(SHOWN.length);
   });
 });

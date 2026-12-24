@@ -13,8 +13,10 @@ import { completedDays, currentDay, dayStats, getLog, history, ik, muscleFrequen
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
 import StatCard from "../components/StatCard";
+import QuickWorkout from "../components/QuickWorkout";
+import MuscleMap from "../components/MuscleMap";
 
-export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => void }) {
+export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: string) => void; onOpenEx: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const [editing, setEditing] = useState(false);
   const streak = weekStreak(state);
@@ -63,6 +65,10 @@ export default function Dashboard({ onOpenDay }: { onOpenDay: (id: string) => vo
           {day.items.map(it => <ExerciseImage key={it.exId} ex={EX_MAP[it.exId]} className="w-32 shrink-0 rounded-xl sm:w-40" />)}
         </div>
       </motion.section>
+
+      <QuickWorkout onOpenDay={onOpenDay} onOpenEx={onOpenEx} />
+
+      <MuscleMap onOpenEx={onOpenEx} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={CheckCircle2} label="Tamamlanan hərəkət" value={`${ws.done}/${ws.total}`} hint="bu həftə" />

@@ -91,7 +91,17 @@ export const EXERCISES: Exercise[] = [
 ];
 
 export const ALL_EXERCISES: Exercise[] = [...EXERCISES, ...LIBRARY];
-/** Offered in lists and pickers. The rest stay in EX_MAP so saved programs and history keep working. */
-export const SHOWN: Exercise[] = ALL_EXERCISES.filter(e => e.id in ANIMS);
+/** The same name written two ways ("Lying Leg Curls" and "Lying Leg Curl") gives the same key. */
+export const nameKey = (name: string) => (name.toLowerCase().replace(/(pull|push)[ -]?(up|down)/g, "$1 $2").match(/[a-z]+/g) ?? [])
+  .map(w => (w.length > 3 && !w.endsWith("ss") ? w.replace(/s$/, "") : w)).sort().join(" ");
+/** Offered in lists and pickers: each name once, the first listed.
+ *  The rest stay in EX_MAP so saved programs and history keep working. */
+const taken = new Set<string>();
+export const SHOWN: Exercise[] = ALL_EXERCISES.filter(e => {
+  const key = nameKey(e.name);
+  if (!(e.id in ANIMS) || taken.has(key)) return false;
+  taken.add(key);
+  return true;
+});
 export const EX_MAP: Record<string, Exercise> = Object.fromEntries(ALL_EXERCISES.map(e => [e.id, e]));
 export const MUSCLES: Muscle[] = ["Sinə", "Çiyin", "Kürək", "Biceps", "Triceps", "Ön qol", "Ayaq", "Qarın", "Kardio", "Dartınma"];

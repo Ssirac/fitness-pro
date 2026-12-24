@@ -1,7 +1,7 @@
 {
   "name": "fitness-pro",
   "private": true,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
+    "react-body-highlighter": "^2.0.5",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
     "three": "^0.188.0"

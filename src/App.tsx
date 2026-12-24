@@ -28,7 +28,7 @@ export default function App() {
       <AnimatePresence mode="wait">
         <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .18 }}>
           <Suspense fallback={<p className="py-20 text-center text-mut" role="status">Yüklənir…</p>}>
-          {page === "dashboard" && <Dashboard onOpenDay={openDay} />}
+          {page === "dashboard" && <Dashboard onOpenDay={openDay} onOpenEx={setOpenEx} />}
           {page === "workout" && <Workout dayId={dayId} onDay={setDayId} onOpenEx={setOpenEx} />}
           {page === "builder" && <Builder onOpenEx={setOpenEx} onOpenDay={openDay} onPrograms={() => nav("programs")} />}
           {page === "gallery" && <Gallery onOpenEx={setOpenEx} />}
