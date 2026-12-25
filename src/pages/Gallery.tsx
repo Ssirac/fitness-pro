@@ -6,13 +6,15 @@ import { BASE } from "../data/program";
 import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
 import VideoBadge from "../components/VideoBadge";
+import { finder } from "../lib/search";
 
 export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   useStore(); // re-render when the program changes
   const [q, setQ] = useState(""), [g, setG] = useState<string>("Hamısı");
   const ids = [...new Set(BASE.flatMap(d => d.items.map(i => i.exId)))];
   const EXERCISES = ids.map(i => EX_MAP[i]);
-  const list = EXERCISES.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment).toLowerCase().includes(q.trim().toLowerCase()));
+  const found = finder(q);
+  const list = EXERCISES.filter(e => (g === "Hamısı" || e.group === g) && found(e));
   return (
     <div className="space-y-6">
       <header><h1 className="text-3xl font-black">Hərəkət qalereyası</h1><p className="text-mut">Proqramındakı {EXERCISES.length} hərəkət, 3D animasiya və peşəkar izah videoları ilə.</p></header>
@@ -27,8 +29,8 @@ export default function Gallery({ onOpenEx }: { onOpenEx: (id: string) => void }
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((e, i) => (
             <motion.button layout key={e.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, .3) }} onClick={() => onOpenEx(e.id)}
-              className="overflow-hidden rounded-2xl border border-line bg-card text-left transition hover:border-acc/60">
-              <div className="relative"><ExerciseImage ex={e} className="w-full" /><VideoBadge exId={e.id} /></div>
+              className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card text-left transition hover:border-acc/60">
+              <div className="relative w-full"><ExerciseImage ex={e} className="w-full" /><VideoBadge exId={e.id} /></div>
               <div className="p-4"><div className="font-bold">{e.name}</div><div className="mt-1 text-xs text-mut"><span className="text-acc2">{e.group}</span> · {e.target} · {e.equipment}</div></div>
             </motion.button>
           ))}

@@ -7,6 +7,7 @@ import { defaultReps } from "../lib/kind";
 import { useStore } from "../store";
 import type { Exercise, PlanItem } from "../types";
 import ExerciseImage from "../components/ExerciseImage";
+import { finder } from "../lib/search";
 
 const uid = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SHORT = ["B.e.", "Ç.a.", "Çər", "C.a.", "Cümə", "Şən", "Baz"];
@@ -19,8 +20,8 @@ function Picker({ dayId, title, onClose, onOpenEx }: { dayId: string; title: str
   useEffect(() => setN(30), [q, g]);
   const items = state.custom[dayId] ?? [];
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return SHOWN.filter(e => (g === "Hamısı" || e.group === g) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(s));
+    const found = finder(q);
+    return SHOWN.filter(e => (g === "Hamısı" || e.group === g) && found(e));
   }, [q, g]);
   const toggle = (e: Exercise) => {
     const have = items.find(i => i.exId === e.id);

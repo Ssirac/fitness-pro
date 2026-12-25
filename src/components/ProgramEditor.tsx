@@ -4,6 +4,7 @@ import { SHOWN, EX_MAP } from "../data/exercises";
 import type { PlanItem, Program } from "../types";
 import { defaultReps } from "../lib/kind";
 import { newId } from "../lib/share";
+import { finder } from "../lib/search";
 
 const field = "rounded-xl border border-line bg-card2 px-3 py-2 text-sm text-tx";
 
@@ -15,8 +16,7 @@ export default function ProgramEditor({ initial, onSave, onClose }: { initial: P
   const setDay = (patch: Partial<typeof day>) => setP(x => ({ ...x, days: x.days.map((d, i) => (i === at ? { ...d, ...patch } : d)) }));
   const setItem = (uid: string, patch: Partial<PlanItem>) => setDay({ items: day.items.map(i => (i.uid === uid ? { ...i, ...patch } : i)) });
   const up = (i: number) => { const items = [...day.items]; [items[i - 1], items[i]] = [items[i], items[i - 1]]; setDay({ items }); };
-  const term = q.trim().toLowerCase();
-  const found = term.length < 2 ? [] : SHOWN.filter(e => (e.name + e.group + e.target).toLowerCase().includes(term)).slice(0, 8);
+  const found = q.trim().length < 2 ? [] : SHOWN.filter(finder(q)).slice(0, 8);
   const total = p.days.reduce((n, d) => n + d.items.length, 0);
 
   return (
@@ -64,7 +64,7 @@ export default function ProgramEditor({ initial, onSave, onClose }: { initial: P
                 <span className="min-w-0 truncate">{e.name}</span><span className="shrink-0 text-xs text-mut">{e.group}</span>
               </button>
             ))}
-            {term.length >= 2 && found.length === 0 && <p className="mt-2 text-sm text-mut">Tapılmadı.</p>}
+            {q.trim().length >= 2 && found.length === 0 && <p className="mt-2 text-sm text-mut">Tapılmadı.</p>}
           </div>
         )}
 

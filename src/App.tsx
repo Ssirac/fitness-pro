@@ -40,7 +40,7 @@ export default function App() {
         </motion.div>
       </AnimatePresence>
       <SharedProgram onAdded={() => nav("programs")} />
-      <ExerciseModal ex={openEx ? EX_MAP[openEx] : null} onClose={() => setOpenEx(null)} />
+      <ExerciseModal ex={openEx ? EX_MAP[openEx] : null} onClose={() => setOpenEx(null)} onOpen={setOpenEx} />
     </Layout>
   );
 }

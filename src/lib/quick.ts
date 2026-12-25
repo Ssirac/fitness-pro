@@ -1,7 +1,7 @@
 import type { Exercise, Muscle } from "../types";
 
 export const FULL_BODY = "Bütün bədən";
-export const QUICK_CHOICES: (Muscle | typeof FULL_BODY)[] = [FULL_BODY, "Sinə", "Kürək", "Ayaq", "Çiyin", "Biceps", "Triceps", "Qarın", "Kardio"];
+export const QUICK_CHOICES: (Muscle | typeof FULL_BODY)[] = [FULL_BODY, "Sinə", "Kürək", "Ayaq", "Çiyin", "Biceps", "Triceps", "Qarın", "Dartınma"];
 const FULL: Muscle[] = ["Ayaq", "Sinə", "Kürək", "Çiyin", "Qarın"];
 
 const shuffle = <T,>(list: T[], rnd: () => number) => {

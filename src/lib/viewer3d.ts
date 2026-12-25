@@ -3,7 +3,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { modelTime } from "../data/videos";
 
 interface Meta { p: string[]; s: string[]; cam: [number, number, number]; at: [number, number, number]; lens: number; }
 
@@ -12,8 +11,24 @@ const dispose = (o: T.Object3D) => o.traverse(m => {
   if (m instanceof T.Mesh) { m.geometry.dispose(); ([] as T.Material[]).concat(m.material).forEach(x => x.dispose()); }
 });
 
-/** Builds the viewer on `canvas` and starts `id`. `lowerFirst` undefined means no lifting tempo. */
-export async function createViewer(canvas: HTMLCanvasElement, id: string, lowerFirst: boolean | undefined) {
+/** Lets the red of a working muscle fade out at its border instead of stopping at a line. */
+function soften(w: Float32Array, index: ArrayLike<number> | undefined, rounds = 14) {
+  if (!index) return w;
+  const n = new Float32Array(w.length);
+  for (let i = 0; i < index.length; i++) n[index[i]] += 2;
+  for (let r = 0; r < rounds; r++) {
+    const sum = new Float32Array(w.length);
+    for (let i = 0; i < index.length; i += 3) {
+      const a = index[i], b = index[i + 1], d = index[i + 2];
+      sum[a] += w[b] + w[d]; sum[b] += w[a] + w[d]; sum[d] += w[a] + w[b];
+    }
+    for (let i = 0; i < w.length; i++) if (n[i]) w[i] = 0.5 * w[i] + 0.5 * sum[i] / n[i];
+  }
+  return w;
+}
+
+/** Builds the viewer on `canvas` and starts `id`. Every file holds one full repetition in real time. */
+export async function createViewer(canvas: HTMLCanvasElement, id: string) {
   const base = new URL(`${import.meta.env.BASE_URL}3d/`, location.href).href;
   const json = async <V,>(f: string): Promise<V> => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); return r.json(); };
   const loader = new GLTFLoader();
@@ -30,7 +45,7 @@ export async function createViewer(canvas: HTMLCanvasElement, id: string, lowerF
   const scene = new T.Scene(); scene.background = new T.Color(0xe9eae7);
   scene.add(new T.HemisphereLight(0xffffff, 0xb9bcb8, 1.5));
   const key = new T.DirectionalLight(0xffffff, 2.6);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.035;
   Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 2.4, bottom: -1.6, near: 0.5, far: 9 });
   const rim = new T.DirectionalLight(0xffffff, 1.3);
   scene.add(key, key.target, rim, rim.target);
@@ -48,8 +63,9 @@ export async function createViewer(canvas: HTMLCanvasElement, id: string, lowerF
   const geo = mesh.geometry, info = geo.getAttribute("color_1") ?? geo.getAttribute("color");
   const color = new T.BufferAttribute(new Float32Array(info.count * 3), 3), c = new T.Color();
   const level = groups.map(g => (g && meta.p.includes(g) ? 1 : g && meta.s.includes(g) ? 0.4 : 0));
+  const red = soften(Float32Array.from({ length: info.count }, (_, i) => level[Math.round(info.getX(i) * 255)] ?? 0), geo.index?.array);
   for (let i = 0; i < info.count; i++) {
-    c.copy(SKIN).lerp(RED, (level[Math.round(info.getX(i) * 255)] ?? 0) * info.getY(i)).multiplyScalar(0.64 + 0.36 * info.getZ(i));
+    c.copy(SKIN).lerp(RED, red[i] ** 1.25 * (0.35 + 0.65 * info.getY(i))).multiplyScalar(0.64 + 0.36 * info.getZ(i));
     color.setXYZ(i, c.r, c.g, c.b);
   }
   geo.setAttribute("color", color);
@@ -92,7 +108,7 @@ export async function createViewer(canvas: HTMLCanvasElement, id: string, lowerF
     }
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (api.playing) api.time += dt * api.speed;
-    mixer.setTime(Math.min(lowerFirst === undefined ? api.time % length : modelTime(api.time, lowerFirst), length - 1e-4));
+    mixer.setTime(Math.min(api.time % length, length - 1e-4));
     controls.update(); renderer.render(scene, camera);
   };
   reset();

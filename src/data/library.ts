@@ -730,7 +730,6 @@ const ROWS: Row[] = [
   ["frussiancable", "Cable Russian Twists", "Qarın", "Yan qarın", "Core", "Kabel + top", "Topun üstündə uzanıb kabeli iki əllə tutun|Gövdəni yana çevirin|Nəzarətlə qayıdın", "Yalnız qolları çevirmək|Çanağı salmaq"],
   ["flegtuck", "Seated Leg Tucks", "Qarın", "Alt qarın", "Bud bükücüləri", "Skamya", "Skamyanın kənarında oturub arxaya söykənin|Dizləri sinəyə çəkin|Ayaqları yavaş uzadın", "Yelləmək|Beli yumrulayıb düşmək"],
   ["jumpjack", "Jumping Jack", "Kardio", "Ürək-damar", "Çiyin, Baldır, Ayaq", "Bədən çəkisi", "Ayaqları birləşdirib dik durun|Tullanıb ayaqları yana açın, qolları başın üstünə qaldırın|Yenidən tullanıb başlanğıc vəziyyətə qayıdın, tempi sabit saxlayın", "Dabana sərt enmək|Dizləri kilidləmək|Qolları yarımçıq qaldırmaq"],
-  ["burpee", "Burpee", "Kardio", "Bütün bədən", "Sinə, Ayaq, Qarın", "Bədən çəkisi", "Çömbəlib əlləri yerə qoyun|Ayaqları arxaya atıb plank vəziyyətinə keçin|Ayaqları əllərə çəkib yuxarı tullanın", "Plankda çanağı sallamaq|Sərt enmək"],
   ["highknees", "High Knees", "Kardio", "Ürək-damar", "Bud bükücüləri, Qarın, Baldır", "Bədən çəkisi", "Yerində qaçaraq dizləri növbə ilə bel səviyyəsinə qaldırın|Qolları qaçış kimi işlədin|Ayaq ucunda yumşaq enin", "Gövdəni arxaya əymək|Dizləri alçaq qaldırmaq"]
 ];
 

@@ -6,6 +6,7 @@ import { LIBRARY as ALL } from "../data/library";
 import { EXTRA_DAY, EXTRA_ID } from "../data/program";
 import type { Exercise } from "../types";
 import { defaultReps, EQUIPMENT, equipmentOf } from "../lib/kind";
+import { finder } from "../lib/search";
 import { useStore } from "../store";
 import ExerciseImage from "../components/ExerciseImage";
 import VideoBadge from "../components/VideoBadge";
@@ -58,7 +59,13 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2800); return () => clearTimeout(t); }, [toast]);
 
   const counts = useMemo(() => Object.fromEntries(MUSCLES.map(m => [m, LIBRARY.filter(e => e.group === m).length])), []);
-  const match = (e: Exercise) => (!eq || equipmentOf(e.equipment) === eq) && (!onlyFav || state.favs.includes(e.id)) && (!onlyVideo || !!youtubeOf(e.id)) && (e.name + e.target + e.equipment + e.group).toLowerCase().includes(q.trim().toLowerCase());
+  const eqCounts = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const e of LIBRARY) if (g === "Hamısı" || e.group === g) { const k = equipmentOf(e.equipment); n[k] = (n[k] ?? 0) + 1; }
+    return n;
+  }, [g]);
+  const found = finder(q);
+  const match = (e: Exercise) => (!eq || equipmentOf(e.equipment) === eq) && (!onlyFav || state.favs.includes(e.id)) && (!onlyVideo || !!youtubeOf(e.id)) && found(e);
   const groups = MUSCLES.filter(m => g === "Hamısı" || g === m).map(m => ({ m, list: LIBRARY.filter(e => e.group === m && match(e)).sort((a, b) => Number(!!youtubeOf(b.id)) - Number(!!youtubeOf(a.id))) })).filter(x => x.list.length);
   const mine = (id: string) => EXTRA_DAY.items.find(i => i.exId === id);
 
@@ -68,12 +75,14 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
       <label className="relative block"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mut" />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Hərəkət, əzələ, avadanlıq axtar…" aria-label="Əlavə hərəkətlərdə axtar" className="w-full rounded-xl border border-line bg-card py-3 pl-10 pr-3 text-sm" /></label>
       <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Əzələ bölməsi">
-        {["Hamısı", ...MUSCLES.filter(m => counts[m])].map(m => <button key={m} onClick={() => setG(m)} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}{m !== "Hamısı" && <span className="ml-1.5 opacity-70">{counts[m]}</span>}</button>)}
+        {["Hamısı", ...MUSCLES.filter(m => counts[m])].map(m => <button key={m} onClick={() => { setG(m); setEq(""); }} aria-pressed={g === m} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${g === m ? "btn-grad" : "border border-line bg-card text-mut hover:text-tx"}`}>{m}{m !== "Hamısı" && <span className="ml-1.5 opacity-70">{counts[m]}</span>}</button>)}
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Avadanlığa görə filtr">
+        {EQUIPMENT.filter(x => eqCounts[x]).map(x => <button key={x} onClick={() => setEq(v => (v === x ? "" : x))} aria-pressed={eq === x} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${eq === x ? "border-acc bg-acc/20 text-acc2" : "border-line bg-card text-mut hover:text-tx"}`}>{x}<span className="ml-1.5 opacity-70">{eqCounts[x]}</span></button>)}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <select value={eq} onChange={e => setEq(e.target.value)} aria-label="Avadanlığa görə filtr" className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-tx">
-          <option value="">Bütün avadanlıqlar</option>{EQUIPMENT.map(x => <option key={x} value={x}>{x}</option>)}</select>
         <button onClick={() => setOnlyFav(v => !v)} aria-pressed={onlyFav} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${onlyFav ? "border-amber-400/60 bg-amber-400/15 text-amber-400" : "border-line bg-card text-mut hover:text-tx"}`}><Star size={15} fill={onlyFav ? "currentColor" : "none"} /> Sevimlilər ({state.favs.length})</button>
         <button onClick={() => setOnlyVideo(v => !v)} aria-pressed={onlyVideo} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold ${onlyVideo ? "border-acc bg-acc/20 text-acc2" : "border-line bg-card text-mut hover:text-tx"}`}><PlayCircle size={15} /> Peşəkar videolu</button>
         <span className="text-xs text-mut" role="status">{groups.reduce((n, x) => n + x.list.length, 0)} nəticə</span>

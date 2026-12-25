@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, ListChecks, PlayCircle, Repeat, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, LayoutGrid, ListChecks, PlayCircle, Repeat, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Exercise } from "../types";
 import ExerciseImage from "./ExerciseImage";
@@ -8,10 +8,14 @@ import { videoOf } from "../data/videos";
 import { youtubeOf } from "../data/youtube";
 import ProVideo from "./ProVideo";
 import ExercisePlayer from "./ExercisePlayer";
+import { SHOWN } from "../data/exercises";
+import { related } from "../lib/related";
 
-export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; onClose: () => void }) {
+export default function ExerciseModal({ ex, onClose, onOpen }: { ex: Exercise | null; onClose: () => void; onOpen: (id: string) => void }) {
   const [view, setView] = useState<"demo" | "pro">("demo");
-  useEffect(() => { setView("demo"); }, [ex?.id]);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => { setView("demo"); if (panel.current) panel.current.scrollTop = 0; }, [ex?.id]);
+  const similar = useMemo(() => (ex ? related(ex, SHOWN) : []), [ex]);
   const pro = ex ? youtubeOf(ex.id) : undefined;
   useEffect(() => {
     if (!ex) return;
@@ -25,7 +29,7 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
     <AnimatePresence>
       {ex && (
         <motion.div className="fixed inset-0 z-[80] grid place-items-end bg-black/70 backdrop-blur-sm sm:place-items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-          <motion.div role="dialog" aria-modal="true" aria-label={ex.name} onClick={e => e.stopPropagation()}
+          <motion.div ref={panel} role="dialog" aria-modal="true" aria-label={ex.name} onClick={e => e.stopPropagation()}
             initial={{ y: 60, opacity: 0, scale: .98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }}
             className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card sm:max-w-3xl sm:rounded-3xl">
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-2.5">
@@ -61,6 +65,19 @@ export default function ExerciseModal({ ex, onClose }: { ex: Exercise | null; on
                 <ul className="space-y-1.5 text-sm text-mut">{ex.mistakes.map(m => <li key={m} className="flex gap-2"><span className="text-amber-400">•</span>{m}</li>)}</ul>
               </section>
               <ExerciseHistory exId={ex.id} />
+              {similar.length > 0 && (
+                <section>
+                  <h3 className="mb-2 flex items-center gap-2 font-bold text-acc2"><LayoutGrid size={18} /> Oxşar hərəkətlər</h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {similar.map(s => (
+                      <button key={s.id} onClick={() => onOpen(s.id)} className="overflow-hidden rounded-xl border border-line bg-card2 text-left transition hover:border-acc/60">
+                        <img src={videoOf(s.id)?.poster ?? s.frames[0]} alt="" loading="lazy" decoding="async" className="aspect-video w-full bg-stage object-cover" />
+                        <span className="block p-2.5"><span className="block text-xs font-bold leading-tight text-tx">{s.name}</span><span className="mt-0.5 block text-[11px] text-mut">{s.equipment}</span></span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
               {pro && view === "pro" ? (
                 <p className="text-[11px] text-mut">Video: {pro.channel}, <a className="underline" href={`https://www.youtube.com/watch?v=${pro.id}`} target="_blank" rel="noopener noreferrer">YouTube-da aç</a>. İzah ingilis dilindədir.</p>
               ) : videoOf(ex.id) ? (

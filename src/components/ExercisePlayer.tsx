@@ -5,6 +5,8 @@ import { phaseAt, type Clip } from "../data/videos";
 import { TEMPO } from "../data/anims";
 
 const PHASE = { up: "Güc ver · nəfəs ver", down: "Yavaş qaytar · nəfəs al" };
+/** Stretches start with the slow half, and that half is the stretch itself. */
+const STRETCH = { up: "Rahatla · nəfəs al", down: "Yavaş dartın · nəfəs ver" };
 
 /** The animation with pause, slow motion and a live cue for the current half of the repetition. */
 export default function ExercisePlayer({ clip, name }: { clip: Clip; name: string }) {
@@ -14,13 +16,15 @@ export default function ExercisePlayer({ clip, name }: { clip: Clip; name: strin
   const [playing, setPlaying] = useState(!calm), [slow, setSlow] = useState(false);
   const [phase, setPhase] = useState<"up" | "down">(clip.lowerFirst ? "down" : "up");
 
+  const stretch = clip.src.includes("/st_");
+
   // three.js and the model are only downloaded when the 3D view is opened
   useEffect(() => {
     if (!view3d) return;
     let gone = false;
     setStatus("load");
     const id = clip.src.split("/").pop()!.replace(".mp4", "");
-    import("../lib/viewer3d").then(m => m.createViewer(canvas.current!, id, clip.lowerFirst)).then(v => {
+    import("../lib/viewer3d").then(m => m.createViewer(canvas.current!, id)).then(v => {
       if (gone) return v.destroy();
       viewer.current = v; setStatus("ok");
     }).catch(() => { if (!gone) setStatus("fail"); });
@@ -73,10 +77,10 @@ export default function ExercisePlayer({ clip, name }: { clip: Clip; name: strin
         <button onClick={() => setView3d(v => !v)} aria-pressed={view3d} className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${view3d ? "border-acc bg-acc/20 text-acc2" : "border-line bg-card2 text-mut"}`}><Box size={14} /> 3D fırlat</button>
         {view3d && <button onClick={() => viewer.current?.reset()} aria-label="Kameranı sıfırla" className="grid h-8 w-8 place-items-center rounded-full border border-line bg-card2 text-mut"><RotateCcw size={14} /></button>}
         {clip.lowerFirst !== undefined && (
-          <span className={`ml-auto rounded-full px-3 py-1.5 text-xs font-bold ${phase === "up" ? "bg-acc text-white" : "bg-card2 text-tx"}`}>{PHASE[phase]}</span>
+          <span className={`ml-auto rounded-full px-3 py-1.5 text-xs font-bold ${phase === "up" ? "bg-acc text-white" : "bg-card2 text-tx"}`}>{(stretch ? STRETCH : PHASE)[phase]}</span>
         )}
       </div>
-      {clip.lowerFirst !== undefined && <p className="bg-card px-4 pb-3 text-[11px] text-mut">Temp: güc fazası {TEMPO.up} san, qayıdış {TEMPO.down} san. Ümumi qaydadır; ağır çəkidə gövdəni sıxıb nəfəsi nəzarətdə saxla.</p>}
+      {clip.lowerFirst !== undefined && !stretch && <p className="bg-card px-4 pb-3 text-[11px] text-mut">Temp: güc fazası {TEMPO.up} san, qayıdış {TEMPO.down} san. Ümumi qaydadır; ağır çəkidə gövdəni sıxıb nəfəsi nəzarətdə saxla.</p>}
     </div>
   );
 }

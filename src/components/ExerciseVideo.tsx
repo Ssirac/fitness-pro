@@ -24,6 +24,6 @@ export default function ExerciseVideo({ src, poster, label, play, onError }: Pro
   return (
     <video ref={ref} src={near ? src : undefined} poster={near ? poster : undefined} muted loop playsInline preload="metadata"
       aria-label={label} onError={() => near && onError()}
-      className={`absolute inset-0 h-full w-full object-contain`} />
+      className="clip-soft absolute left-0 w-full object-contain" />
   );
 }
