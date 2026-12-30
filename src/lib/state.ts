@@ -2,7 +2,7 @@ import type { AppState, BodyEntry, PlanItem, WorkoutId } from "../types";
 import { DEFAULT_SCHEDULE, WORKOUT_IDS } from "../data/program";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, programs: {}, mainSS: {}, favs: [], notes: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, programs: {}, mainSS: {}, favs: [], notes: {}, goals: {}, swaps: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
   prefs: { name: "", theme: "dark", animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
@@ -43,7 +43,7 @@ export function normalize(o: unknown): AppState {
       const w: AppState["logs"][string] = {};
       for (const [k, l] of Object.entries(week)) {
         if (!isObj(l)) continue;
-        w[k] = { done: l.done === true, weight: num(l.weight) ?? null, reps: num(l.reps) ?? null, ...(typeof l.at === "number" && l.at > 0 && l.at < 1e14 ? { at: l.at } : {}), ...(typeof l.sets === "number" && l.sets >= 1 && l.sets <= 10 ? { sets: Math.round(l.sets) } : {}),
+        w[k] = { done: l.done === true, weight: num(l.weight) ?? null, reps: num(l.reps) ?? null, ...(typeof l.at === "number" && l.at > 0 && l.at < 1e14 ? { at: l.at } : {}), ...(typeof l.from === "number" && l.from > 0 && l.from < 1e14 ? { from: l.from } : {}), ...(typeof l.sets === "number" && l.sets >= 1 && l.sets <= 10 ? { sets: Math.round(l.sets) } : {}),
           ...(Array.isArray(l.detail) ? { detail: l.detail.slice(0, 10).map(x => { const e = isObj(x) ? x : {}; return { w: num(e.w) ?? null, r: num(e.r) ?? null, done: e.done === true }; }) } : {}) };
       }
       s.logs[wk] = w;
@@ -51,6 +51,15 @@ export function normalize(o: unknown): AppState {
   }
   if (isObj(o.weights)) for (const [k, v] of Object.entries(o.weights)) { const n = num(v); if (n !== undefined) s.weights[k] = n; }
   if (isObj(o.restBy)) for (const [k, v] of Object.entries(o.restBy)) { const n = num(v); if (n !== undefined && n >= 5 && n <= 600) s.restBy[k] = n; }
+  if (isObj(o.goals)) for (const [k, v] of Object.entries(o.goals)) { const n = num(v); if (n && k.length <= 40) s.goals[k] = n; }
+  if (isObj(o.swaps)) {
+    for (const [wk, m] of Object.entries(o.swaps)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(wk) || !isObj(m)) continue;
+      const r: Record<string, string> = {};
+      for (const [k, v] of Object.entries(m)) if (typeof v === "string" && v && v.length <= 40 && k.length <= 60) r[k] = v;
+      if (Object.keys(r).length) s.swaps[wk] = r;
+    }
+  }
   if (isObj(o.custom)) {
     for (const [d, list] of Object.entries(o.custom)) {
       if (!Array.isArray(list)) continue;
@@ -108,6 +117,10 @@ export function normalize(o: unknown): AppState {
     if (typeof p.restSound === "boolean") s.prefs.restSound = p.restSound;
     if (typeof p.keepAwake === "boolean") s.prefs.keepAwake = p.keepAwake;
     if (typeof p.lastBackup === "number" && p.lastBackup > 0 && p.lastBackup < 1e14) s.prefs.lastBackup = p.lastBackup;
+    if (p.intro === true) s.prefs.intro = true;
+    if (p.goal === "muscle" || p.goal === "strength" || p.goal === "fat" || p.goal === "fit") s.prefs.goal = p.goal;
+    if (p.level === 1 || p.level === 2 || p.level === 3) s.prefs.level = p.level;
+    const g = num(p.weekGoal); if (g !== undefined && g >= 1 && g <= 7) s.prefs.weekGoal = Math.round(g);
     const r = num(p.restSeconds); if (r !== undefined && r >= 5 && r <= 600) s.prefs.restSeconds = r;
   }
   return s;

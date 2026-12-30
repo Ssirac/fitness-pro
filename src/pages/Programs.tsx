@@ -1,29 +1,15 @@
 import { useState } from "react";
 import { Copy, Pencil, Play, Plus, Share2, Trash2 } from "lucide-react";
-import { BASE, customActive, EXTRA_DAY, EXTRA_ID, PROGRAM } from "../data/program";
+import { EXTRA_DAY, EXTRA_ID } from "../data/program";
 import { EX_MAP } from "../data/exercises";
-import type { AppState, Program } from "../types";
+import type { Program } from "../types";
 import { decodeProgram, newId, shareLink } from "../lib/share";
 import { same } from "../lib/merge";
+import { weekly } from "../lib/weekly";
 import { useStore } from "../store";
 import ProgramEditor from "../components/ProgramEditor";
 
 const btn = "flex items-center gap-2 rounded-xl border border-line bg-card2 px-3 py-2 text-xs font-semibold hover:border-acc disabled:opacity-40";
-
-/** The weekly program as it is trained now, including added exercises and supersets. */
-function weekly(state: AppState): Program {
-  if (customActive()) return {
-    id: "weekly", name: (state.program?.name || "Həftəlik proqramım").slice(0, 40),
-    days: PROGRAM.map(d => ({ name: `${d.name} · ${d.focus}`.slice(0, 30), items: d.items }))
-  };
-  return {
-    id: "weekly", name: "Həftəlik proqramım",
-    days: BASE.map(d => ({
-      name: `${d.label} · ${d.focus}`.slice(0, 30),
-      items: [...d.items.map((i, n) => ({ ...i, uid: `w-${d.id}-${n}`, ss: state.mainSS[d.id]?.[String(n)] })), ...(state.custom[d.id] ?? [])]
-    }))
-  };
-}
 
 export default function Programs({ onStart }: { onStart: () => void }) {
   const { state, dispatch } = useStore();

@@ -4,13 +4,14 @@ import { BASE, EXTRA_DAY } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { offlineSupported, saveOffline } from "../lib/offline";
+import { compareOf } from "../data/wrong";
 import { videoOf } from "../data/videos";
 
 export default function OfflineCard() {
   const { state } = useStore();
   const [done, setDone] = useState(0), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   const ids = new Set([...BASE, EXTRA_DAY].flatMap(d => d.items.map(i => i.exId)).concat(state.favs));
-  const urls = [...ids].flatMap(id => { const clip = videoOf(id); return clip ? [clip.src, clip.poster] : EX_MAP[id]?.frames ?? []; });
+  const urls = [...new Set([...ids].flatMap(id => { const clip = videoOf(id), c = compareOf(id); return clip ? [clip.src, clip.poster, ...(c ? [c.badSrc, c.badPoster, c.goodSrc, c.goodPoster] : [])] : EX_MAP[id]?.frames ?? []; }))];
   const run = async () => {
     setBusy(true); setDone(0); setMsg("");
     try {

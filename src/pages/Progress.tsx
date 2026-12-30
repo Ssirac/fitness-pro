@@ -5,6 +5,9 @@ import { BASE, EXTRA_DAY } from "../data/program";
 import { ALL_EXERCISES as EXERCISES, EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate, fmtMonth } from "../lib/date";
+import Badges from "../components/Badges";
+import Coach from "../components/Coach";
+import MonthReport from "../components/MonthReport";
 import BodyCard from "../components/BodyCard";
 import Records from "../components/Records";
 import Calculator from "../components/Calculator";
@@ -14,7 +17,7 @@ import { dayStats, history, iso, planForWeekdayIdx, recentWeeks, weekKey, weekSt
 
 const tip = { contentStyle: { background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12 } };
 
-export default function Progress() {
+export default function Progress({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   const { state } = useStore();
   const weeks = recentWeeks(8);
   const [exId, setExId] = useState("bench");
@@ -39,6 +42,12 @@ export default function Progress() {
   return (
     <div className="space-y-8">
       <header><h1 className="text-3xl font-black">İrəliləyiş</h1><p className="text-mut">Qeydlərinə əsaslanan qrafiklər, təqvim və tarixçə.</p></header>
+
+      <MonthReport />
+
+      <Coach onOpenEx={onOpenEx} always />
+
+      <Badges />
 
       <BodyCard />
 

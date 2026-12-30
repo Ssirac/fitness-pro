@@ -1,27 +1,32 @@
 import { Check } from "lucide-react";
 import type { SetEntry } from "../types";
+import { suggest } from "../lib/sets";
 
-interface Props { rows: SetEntry[]; weight?: number | null; name: string; onSet: (i: number, change: Partial<SetEntry>) => void; }
+interface Props { rows: SetEntry[]; last?: SetEntry[]; weight?: number | null; reps?: number | null; unit: string; target: string; name: string; onSet: (i: number, change: Partial<SetEntry>) => void; }
 const num = (v: string): number | null => { const n = parseFloat(v.replace(",", ".")); return isNaN(n) || n < 0 ? null : n; };
-const field = "w-full min-w-0 rounded-lg border border-line bg-card2 px-2 py-1.5 text-sm font-semibold text-tx";
+const field = "h-11 w-full min-w-0 rounded-xl border border-line bg-card2 px-2 text-center text-base font-bold text-tx placeholder:font-semibold placeholder:text-mut/70";
+const cols = "grid grid-cols-[2.25rem_1fr_1fr_2.75rem] items-center gap-2";
 
-export default function SetRows({ rows, weight, name, onSet }: Props) {
+/** The workout table: set, weight, reps, done. Empty fields show what one tap on "done" would record. */
+export default function SetRows({ rows, last, weight, reps, unit, target, name, onSet }: Props) {
+  const next = rows.findIndex(r => !r.done);
   return (
-    <ol className="space-y-1.5">
-      {rows.map((row, i) => {
-        // empty fields inherit the previous set, so a straight set needs one tap
-        const prevW = row.w ?? [...rows.slice(0, i)].reverse().find(r => r.w !== null)?.w ?? weight ?? null;
-        const prevR = row.r ?? [...rows.slice(0, i)].reverse().find(r => r.r !== null)?.r ?? null;
-        return (
-          <li key={i} className="grid grid-cols-[1.5rem_1fr_1fr_auto] items-center gap-2 text-[11px] text-mut">
-            <span className="font-bold">{i + 1}</span>
-            <input type="number" inputMode="decimal" min={0} step={0.5} value={row.w ?? ""} placeholder={prevW !== null ? `${prevW} kq` : "kq"} onChange={e => onSet(i, { w: num(e.target.value) })} aria-label={`${name} set ${i + 1} çəkisi`} className={field} />
-            <input type="number" inputMode="numeric" min={0} value={row.r ?? ""} placeholder={prevR !== null ? String(prevR) : "təkrar"} onChange={e => onSet(i, { r: num(e.target.value) })} aria-label={`${name} set ${i + 1} təkrarı`} className={field} />
-            <button onClick={() => onSet(i, row.done ? { done: false } : { done: true, w: prevW, r: prevR })} role="checkbox" aria-checked={row.done} aria-label={`${name} set ${i + 1} tamamlandı`}
-              className={`grid h-9 w-9 place-items-center rounded-lg border ${row.done ? "btn-grad border-transparent" : "border-line bg-card2 text-mut"}`}><Check size={16} /></button>
-          </li>
-        );
-      })}
-    </ol>
+    <div>
+      <div className={`${cols} mb-1.5 text-center text-[11px] font-semibold text-mut`}><span>Set</span><span>Çəki (kq)</span><span>{unit}</span><span className="sr-only">Tamamlandı</span></div>
+      <ol className="space-y-1.5">
+        {rows.map((row, i) => {
+          const s = suggest(rows, i, last, weight, reps);
+          return (
+            <li key={i} className={`${cols} rounded-xl transition-colors ${row.done ? "bg-acc/15" : ""}`}>
+              <span className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-xs font-black ${i === next ? "bg-acc text-white" : row.done ? "text-acc2" : "bg-card2 text-mut"}`}>{i + 1}</span>
+              <input type="number" inputMode="decimal" min={0} step={0.5} value={row.w ?? ""} placeholder={s.w !== null ? String(s.w) : "—"} onChange={e => onSet(i, { w: num(e.target.value) })} aria-label={`${name} set ${i + 1} çəkisi`} className={field} />
+              <input type="number" inputMode="numeric" min={0} value={row.r ?? ""} placeholder={s.r !== null ? String(s.r) : target} onChange={e => onSet(i, { r: num(e.target.value) })} aria-label={`${name} set ${i + 1}, ${unit.toLowerCase()}`} className={field} />
+              <button onClick={() => onSet(i, row.done ? { done: false } : { done: true, ...s })} role="checkbox" aria-checked={row.done} aria-label={`${name} set ${i + 1} tamamlandı`}
+                className={`grid h-11 w-11 place-items-center rounded-xl border transition ${row.done ? "btn-grad border-transparent" : i === next ? "border-acc bg-acc/10 text-acc2" : "border-line bg-card2 text-mut"}`}><Check size={20} /></button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

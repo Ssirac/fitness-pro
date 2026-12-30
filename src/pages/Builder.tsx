@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUp, Check, Play, Plus, Search, Trash2, X } from "lucide-react";
+import PlanWizard from "../components/PlanWizard";
+import Sheet from "../components/Sheet";
+import { Sparkles, ArrowDown, ArrowUp, Check, Play, Plus, Search, Trash2, X } from "lucide-react";
 import { SHOWN, EX_MAP, MUSCLES } from "../data/exercises";
 import { customActive, customId, WEEKDAYS } from "../data/program";
 import { defaultReps } from "../lib/kind";
@@ -101,6 +103,7 @@ function DayEditor({ wd, onPick, onRemove }: { wd: number; onPick: () => void; o
 
 export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx: (id: string) => void; onOpenDay: (id: string) => void; onPrograms: () => void }) {
   const { state, dispatch } = useStore();
+  const [wizard, setWizard] = useState(false), closeWizard = useCallback(() => setWizard(false), []);
   const [picking, setPicking] = useState<number | null>(null);
   const prog = state.program, days = Object.keys(prog?.days ?? {}).map(Number).sort((a, b) => a - b);
   const active = customActive();
@@ -117,6 +120,13 @@ export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx:
     <div className="space-y-6">
       <header><h1 className="text-3xl font-black">Proqram yarat</h1><p className="text-mut">Məşq günlərini seç, hər günə istədiyin hərəkətləri əlavə et. Proqramın hazır olan kimi Panel və Məşq bölmələrində işləyir.</p><button onClick={onPrograms} className="mt-3 rounded-xl border border-acc/50 bg-acc/10 px-4 py-2.5 text-sm font-bold text-acc2">Proqramlarım və paylaşım</button></header>
 
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-acc/50 bg-acc/10 p-5">
+        <div className="min-w-0 flex-1 basis-60"><h2 className="flex items-center gap-2 text-lg font-extrabold"><Sparkles size={20} className="text-acc2" /> Mənim üçün hazırla</h2>
+          <p className="mt-1 text-sm text-mut">Məqsəd, səviyyə, həftədə gün sayı, ev və ya zal, avadanlıq: seç, həftəlik proqram avtomatik qurulsun.</p></div>
+        <button onClick={() => setWizard(true)} className="w-full rounded-2xl btn-grad px-6 py-3.5 font-bold sm:w-auto">Avtomatik qur</button>
+      </section>
+
+      <h2 className="text-lg font-bold">və ya özün qur</h2>
       <section className="space-y-4 rounded-2xl border border-line bg-card p-5">
         <label className="block text-sm text-mut">Proqramın adı
           <input value={prog?.name ?? ""} maxLength={40} onChange={e => dispatch({ t: "setProgram", program: { name: e.target.value, days: prog?.days ?? {} } })} placeholder="məs. Mənim 4 günlük proqramım" className="mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2.5 text-tx" /></label>
@@ -140,6 +150,7 @@ export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx:
 
       {days.map(wd => <DayEditor key={wd} wd={wd} onPick={() => setPicking(wd)} onRemove={() => toggle(wd)} />)}
 
+      <AnimatePresence>{wizard && <Sheet title="Fərdi proqram" hint="4 qısa addım" onClose={closeWizard}><PlanWizard onDone={closeWizard} /></Sheet>}</AnimatePresence>
       <AnimatePresence>{picking !== null && <Picker key={picking} dayId={customId(picking)} title={WEEKDAYS[picking]} onClose={() => setPicking(null)} onOpenEx={onOpenEx} />}</AnimatePresence>
     </div>
   );

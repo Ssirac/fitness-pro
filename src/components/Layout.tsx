@@ -1,17 +1,19 @@
-import type { ReactNode } from "react";
-import { motion } from "framer-motion";
-import { BarChart3, ClipboardList, Dumbbell, Plus, GalleryHorizontal, LayoutDashboard, Library, Settings, Share2 } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import InstallCard from "./InstallCard";
+import Sheet from "./Sheet";
+import { BarChart3, MoreHorizontal, ClipboardList, Dumbbell, Plus, GalleryHorizontal, LayoutDashboard, Library, Settings, Share2 } from "lucide-react";
 import type { Page } from "../types";
 
-const NAV: { id: Page; label: string; noTab?: boolean; icon: typeof Dumbbell }[] = [
+const NAV: { id: Page; label: string; noTab?: string; /* not in the bottom bar: shown under "Daha çox" with this hint */ icon: typeof Dumbbell }[] = [
   { id: "dashboard", label: "Panel", icon: LayoutDashboard },
   { id: "workout", label: "Məşq", icon: Dumbbell },
-  { id: "builder", label: "Proqram yarat", noTab: true, icon: ClipboardList },
+  { id: "builder", label: "Proqram yarat", noTab: "Məqsədinə görə və ya əl ilə", icon: ClipboardList },
   { id: "gallery", label: "Hərəkətlər", icon: GalleryHorizontal },
-  { id: "library", label: "Əlavə", icon: Library },
-  { id: "programs", label: "Proqramlarım", noTab: true, icon: Share2 },
+  { id: "library", label: "Əlavə", noTab: "Əlavə məşq üçün hərəkət seç", icon: Library },
+  { id: "programs", label: "Proqramlarım", noTab: "Saxla və dostunla paylaş", icon: Share2 },
   { id: "progress", label: "İrəliləyiş", icon: BarChart3 },
-  { id: "settings", label: "Ayarlar", icon: Settings }
+  { id: "settings", label: "Ayarlar", noTab: "Taymer, ehtiyat nüsxə, tema", icon: Settings }
 ];
 
 export function Logo() {
@@ -24,6 +26,8 @@ export function Logo() {
 }
 
 export default function Layout({ page, onNav, children }: { page: Page; onNav: (p: Page) => void; children: ReactNode }) {
+  const [more, setMore] = useState(false), closeMore = useCallback(() => setMore(false), []);
+  const inMore = NAV.some(n => n.noTab && n.id === page);
   return (
     <div className="min-h-screen lg:pl-64">
       <a href="#main" className="sr-only z-[100] rounded-lg bg-acc px-4 py-2 font-bold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Əsas məzmuna keç</a>
@@ -48,14 +52,27 @@ export default function Layout({ page, onNav, children }: { page: Page; onNav: (
       </header>
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-card px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 lg:hidden" aria-label="Əsas menyu">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-card px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 lg:hidden" aria-label="Əsas menyu">
         {NAV.filter(n => !n.noTab).map(n => (
           <button key={n.id} onClick={() => onNav(n.id)} aria-current={page === n.id ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[9.5px] font-semibold ${page === n.id ? "text-acc2" : "text-mut"}`}>
+            className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold ${page === n.id ? "text-acc2" : "text-mut"}`}>
             <span className={`grid h-8 w-10 place-items-center rounded-full transition ${page === n.id ? "bg-acc/25" : ""}`}><n.icon size={20} /></span>{n.label}
           </button>
         ))}
+        <button onClick={() => setMore(true)} aria-haspopup="dialog" aria-expanded={more} className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold ${inMore ? "text-acc2" : "text-mut"}`}>
+          <span className={`grid h-8 w-10 place-items-center rounded-full transition ${inMore ? "bg-acc/25" : ""}`}><MoreHorizontal size={20} /></span>Daha çox
+        </button>
       </nav>
+      <AnimatePresence>
+        {more && (
+          <Sheet title="Daha çox" onClose={closeMore}>
+            <ul className="space-y-2">{NAV.filter(n => n.noTab).map(n => (
+              <li key={n.id}><button onClick={() => { closeMore(); onNav(n.id); }} aria-current={page === n.id ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${page === n.id ? "border-acc bg-acc/15" : "border-line bg-card2"}`}>
+                <n.icon size={20} className="shrink-0 text-acc2" /><span><span className="block text-sm font-bold">{n.label}</span><span className="block text-xs text-mut">{n.noTab}</span></span></button></li>))}</ul>
+            <div className="mt-4 border-t border-line pt-4"><InstallCard /></div>
+          </Sheet>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

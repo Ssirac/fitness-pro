@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcw, Save, Trash2, Target } from "lucide-react";
 import { EXTRA_DAY, PROGRAM } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
-import { dayStats, getLog, ik, slot, weekKey } from "../lib/progress";
+import { currentDay, dayIn, dayStats, getLog, ik, slot, weekKey } from "../lib/progress";
 import ExerciseCard from "../components/ExerciseCard";
+import SwapSheet from "../components/SwapSheet";
 import ProgressRing from "../components/ProgressRing";
 import type { PlanItem } from "../types";
 import { sessionSummary } from "../lib/session";
@@ -19,16 +20,17 @@ interface Props { dayId: string; onDay: (id: string) => void; onOpenEx: (id: str
 
 export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const { state, dispatch } = useStore();
-  const wk = weekKey(), TABS = [...PROGRAM, EXTRA_DAY], day = TABS.find(d => d.id === dayId) ?? PROGRAM[0], st = dayStats(state, wk, day);
+  const wk = weekKey(), TABS = [...PROGRAM, EXTRA_DAY], plan = TABS.find(d => d.id === dayId) ?? currentDay().day, day = dayIn(state, wk, plan), st = dayStats(state, wk, plan);
   const sections: { title: string; section: "main" | "abs" }[] = [{ title: "Əsas məşq", section: "main" }, { title: "Qarın", section: "abs" }];
   const isExtra = day.id === EXTRA_DAY.id, ownItems = day.base === "extra"; // user-built days keep their items (with uid) in state.custom like the extra workout
+  const [swapping, setSwapping] = useState<number | null>(null); // index of the exercise being replaced
   const [tplName, setTplName] = useState("");
   const [focus, setFocus] = useState<number | null>(null); // index of the exercise shown in focus mode
   const isDone = (i: number) => getLog(state, wk, day.id, day.items[i].exId, ik(day.items[i], i)).done;
   const startFocus = () => setFocus(Math.max(0, day.items.findIndex((_, i) => !isDone(i))));
   const at = focus === null || !day.items.length ? null : Math.min(focus, day.items.length - 1);
   useWakeLock(state.prefs.keepAwake);
-  const sum = sessionSummary(state, wk, day);
+  const sum = sessionSummary(state, wk, plan);
   const tags = day.items.map((it, i) => (ownItems ? it.ss : state.mainSS[day.base]?.[String(i)]));
   const letters = new Map<string, string>();
   tags.forEach(t => { if (t && !letters.has(t)) letters.set(t, String.fromCharCode(65 + letters.size)); });
@@ -36,9 +38,10 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const saveTpl = () => { const name = tplName.trim(); if (!name || !day.items.length) return; dispatch({ t: "saveTemplate", tpl: { id: newUid(), name: name.slice(0, 40), items: day.items.map(i => ({ ...i })) } }); setTplName(""); };
   const clearDay = () => day.items.forEach((it, i) => dispatch({ t: "patchLog", wk, key: slot(day.id, it.exId, ik(it, i)), patch: { done: false, detail: undefined } }));
 
-  const card = (i: number, open = false) => {
-    const it = day.items[i];
-    return <ExerciseCard setsOpen={open} key={`${day.id}-${it.uid ?? i}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
+  const card = (i: number) => {
+    const it = day.items[i], orig = plan.items[i].exId;
+    return <ExerciseCard key={`${day.id}-${it.uid ?? i}-${it.exId}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
+                onSwap={() => setSwapping(i)} swappedFrom={orig !== it.exId ? EX_MAP[orig].name : undefined} onUnswap={isDone(i) ? undefined : () => dispatch({ t: "swap", wk, key: `${day.id}:${ik(it, i)}`, exId: null })}
                 ssLabel={tags[i] ? letters.get(tags[i]!) : undefined} canLink={i < day.items.length - 1 && day.items[i + 1].section === it.section} linked={!!tags[i] && tags[i + 1] === tags[i]}
                 onLink={() => dispatch(ownItems ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
                 restOnDone={!tags[i] || tags.lastIndexOf(tags[i]) === i} />;
@@ -116,7 +119,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
         <section aria-label="Fokus rejimi" className="mx-auto max-w-md space-y-3">
           <div className="flex items-center justify-between text-sm"><span className="font-bold">Hərəkət {at + 1} / {day.items.length}</span><button onClick={() => setFocus(null)} className="font-semibold text-mut hover:text-tx">Siyahıya qayıt</button></div>
           <div className="h-2 overflow-hidden rounded-full bg-card2"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${st.pct}%` }} /></div>
-          {card(at, true)}
+          {card(at)}
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setFocus(at - 1)} disabled={at === 0} className="rounded-2xl border border-line bg-card py-3.5 text-sm font-bold disabled:opacity-40">← Əvvəlki</button>
             <button onClick={() => setFocus(at === day.items.length - 1 ? null : at + 1)} className={`rounded-2xl py-3.5 text-sm font-bold ${isDone(at) ? "btn-grad" : "border border-line bg-card"}`}>{at === day.items.length - 1 ? "Bitir" : "Növbəti →"}</button>
@@ -135,6 +138,10 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
           </section>
         );
       })}
+      <AnimatePresence>
+        {swapping !== null && day.items[swapping] && <SwapSheet ex={EX_MAP[day.items[swapping].exId]} today={day.items.map(i => i.exId)} onClose={() => setSwapping(null)}
+          onPick={id => { dispatch({ t: "swap", wk, key: `${day.id}:${ik(day.items[swapping], swapping)}`, exId: id === plan.items[swapping].exId ? null : id }); setSwapping(null); }} />}
+      </AnimatePresence>
     </div>
   );
 }

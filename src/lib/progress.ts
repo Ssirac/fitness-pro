@@ -15,11 +15,18 @@ export const slot = (dayId: string, exId: string, i: number | string) => `${dayI
 export const getLog = (s: AppState, wk: string, dayId: string, exId: string, i: number | string): Log =>
   s.logs[wk]?.[slot(dayId, exId, i)] ?? { done: false, weight: null, reps: null };
 
+/** The day as it is trained in one week: exercises swapped for that week take the original's place. */
+export function dayIn(s: AppState, wk: string, day: DayPlan): DayPlan {
+  const m = s.swaps[wk];
+  if (!m || !day.items.some((it, i) => m[`${day.id}:${ik(it, i)}`])) return day;
+  return { ...day, items: day.items.map((it, i) => { const id = m[`${day.id}:${ik(it, i)}`]; return id && EX_MAP[id] ? { ...it, exId: id } : it; }) };
+}
+
 export interface Stats { done: number; total: number; pct: number; }
 const mk = (done: number, total: number): Stats => ({ done, total, pct: total ? Math.round((done / total) * 100) : 0 });
 
 export function dayStats(s: AppState, wk: string, day: DayPlan): Stats {
-  const done = day.items.filter((it, i) => getLog(s, wk, day.id, it.exId, ik(it, i)).done).length;
+  const done = dayIn(s, wk, day).items.filter((it, i) => getLog(s, wk, day.id, it.exId, ik(it, i)).done).length;
   return mk(done, day.items.length);
 }
 export function weekStats(s: AppState, wk: string): Stats {
@@ -78,7 +85,7 @@ export function history(s: AppState): HistoryEntry[] {
       out.push({
         wk, date: new Date(when.getFullYear(), when.getMonth(), when.getDate()),
         day: extra ? EXTRA_DAY : { ...base, id: key },
-        stats: mk(list.length, extra ? list.length : base.items.length)
+        stats: mk(list.length, extra ? list.length : Math.max(list.length, base.items.length))
       });
     });
   });

@@ -4,6 +4,8 @@ import { PersonStanding } from "lucide-react";
 import { EX_MAP, SHOWN } from "../data/exercises";
 import { PROGRAM } from "../data/program";
 import { BODY_PARTS, level, weeklySets } from "../lib/muscles";
+import { weekDone, weekKey } from "../lib/progress";
+import { useStore } from "../store";
 import ExerciseImage from "./ExerciseImage";
 
 const COLORS = ["#8f4a45", "#c2453a", "#ef4b3c", "#f59e0b"]; // light, medium, heavy, selected
@@ -12,7 +14,9 @@ const COLORS = ["#8f4a45", "#c2453a", "#ef4b3c", "#f59e0b"]; // light, medium, h
 export default function MuscleMap({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   const [picked, setPicked] = useState<BodyPart | null>(null);
   const [n, setN] = useState(8);
+  const { state } = useStore();
   const sets = weeklySets(PROGRAM, EX_MAP);
+  const done = weeklySets([{ items: weekDone(state, weekKey()) }], EX_MAP);
   const data: IExerciseData[] = (Object.keys(BODY_PARTS) as BodyPart[]).flatMap(m => {
     const frequency = m === picked ? 4 : sets[m] ? level(sets[m]!) : 0;
     return frequency ? [{ name: BODY_PARTS[m]!.label, muscles: [m], frequency }] : [];
@@ -37,7 +41,10 @@ export default function MuscleMap({ onOpenEx }: { onOpenEx: (id: string) => void
       </div>
       {picked && (
         <div className="mt-4" role="region" aria-label={`${BODY_PARTS[picked]!.label} hərəkətləri`}>
-          <h3 className="mb-3 font-bold">{BODY_PARTS[picked]!.label} <span className="text-sm font-semibold text-mut">· {list.length} hərəkət · həftədə {sets[picked] ?? 0} set</span></h3>
+          <h3 className="font-bold">{BODY_PARTS[picked]!.label} <span className="text-sm font-semibold text-mut">· {list.length} hərəkət</span></h3>
+          <dl className="mb-4 mt-2 grid grid-cols-2 gap-3 sm:max-w-sm">
+            {([["Proqramda", sets[picked] ?? 0], ["Bu həftə edilib", done[picked] ?? 0]] as const).map(([k, v]) => <div key={k} className="rounded-xl bg-card2 px-3 py-2"><dt className="text-[11px] text-mut">{k}</dt><dd className="text-lg font-black">{v} set</dd></div>)}
+          </dl>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {list.slice(0, n).map(e => (
               <li key={e.id} className="overflow-hidden rounded-2xl border border-line bg-card2">

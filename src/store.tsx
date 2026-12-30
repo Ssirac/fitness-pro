@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import type { AppState, BodyEntry, Log, MyProgram, PlanItem, Prefs, Program, Template } from "./types";
 import { DEFAULT, normalize, tidy, toggleLink } from "./lib/state";
-import { syncProgram } from "./data/program";
+import { isCustomId, syncProgram } from "./data/program";
 import type { WorkoutId } from "./types";
 
 const KEY = "fitnesspro.v1";
@@ -33,6 +33,9 @@ type Action =
   | { t: "setSchedule"; schedule: Record<string, WorkoutId> }
   | { t: "setProgram"; program: MyProgram | null }
   | { t: "setNote"; exId: string; text: string }
+  | { t: "setGoal"; exId: string; v: number | null }
+  | { t: "swap"; wk: string; key: string; exId: string | null }
+  | { t: "applyPlan"; program: MyProgram; custom: Record<string, PlanItem[]>; prefs: Partial<Prefs>; keep?: Program }
   | { t: "resetAll" };
 
 export function reducer(s: AppState, a: Action): AppState {
@@ -89,6 +92,16 @@ export function reducer(s: AppState, a: Action): AppState {
     case "setSchedule": return Object.keys(a.schedule).length ? { ...s, schedule: a.schedule } : s; // keep at least one day
     case "setProgram": return { ...s, program: a.program };
     case "setNote": { const n = { ...s.notes }; if (a.text) n[a.exId] = a.text.slice(0, 300); else delete n[a.exId]; return { ...s, notes: n }; }
+    case "setGoal": { const g = { ...s.goals }; if (a.v) g[a.exId] = a.v; else delete g[a.exId]; return { ...s, goals: g }; }
+    case "swap": {
+      const m = { ...(s.swaps[a.wk] ?? {}) };
+      if (a.exId) m[a.key] = a.exId; else delete m[a.key];
+      return { ...s, swaps: { ...s.swaps, [a.wk]: m } };
+    }
+    case "applyPlan": { // a generated week replaces the self-built one; `keep` saves the old week under "Proqramlarım"
+      const custom = Object.fromEntries(Object.entries(s.custom).filter(([d]) => !isCustomId(d)));
+      return { ...s, custom: { ...custom, ...a.custom }, program: a.program, prefs: { ...s.prefs, ...a.prefs, intro: true }, programs: a.keep ? { ...s.programs, [a.keep.id]: a.keep } : s.programs };
+    }
     case "replaceAll": return a.state;
     case "resetAll": return structuredClone(DEFAULT);
   }

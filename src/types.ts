@@ -31,8 +31,10 @@ export interface DayPlan {
 }
 
 export interface SetEntry { w: number | null; r: number | null; done: boolean; }
-export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; sets?: number; /* planned sets at the time it was done */ }
-export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; lastBackup?: number; }
+export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; from?: number; /* when the first set was finished */ sets?: number; /* planned sets at the time it was done */ }
+export type Goal = "muscle" | "strength" | "fat" | "fit";
+export type Level = 1 | 2 | 3;
+export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; lastBackup?: number; intro?: boolean; /* the welcome guide was finished or skipped */ goal?: Goal; level?: Level; weekGoal?: number; /* workouts per week, when it differs from the program */ }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 /** User-built weekly program: weekday ("0"–"6") -> day title. The exercises live in AppState.custom["c<weekday>"]. */
 export interface MyProgram { name: string; days: Record<string, string>; }
@@ -48,6 +50,8 @@ export interface AppState {
   schedule: Record<string, WorkoutId>;       // weekday (0 = Monday) -> workout
   notes: Record<string, string>;             // personal note per exercise
   favs: string[];                            // favourite exercise ids
+  goals: Record<string, number>;             // target weight per exercise
+  swaps: Record<string, Record<string, string>>; // weekKey -> "day:item" -> exercise done instead, that week only
   program: MyProgram | null;                 // user-built program; replaces the default schedule while it has exercises
   prefs: Prefs;
 }

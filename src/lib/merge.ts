@@ -1,4 +1,5 @@
 import type { AppState } from "../types";
+import { isCustomId } from "../data/program";
 import { DEFAULT, normalize } from "./state";
 
 type Obj = Record<string, unknown>;
@@ -47,5 +48,11 @@ function merge(base: unknown, local: unknown, remote: unknown, preferLocal: bool
  * where the defaults stand in (so an empty phone takes the cloud copy) and the cloud wins real conflicts.
  */
 export function mergeStates(base: AppState | null, local: AppState, remote: AppState): AppState {
-  return normalize(merge(base ?? DEFAULT, local, remote, base !== null, []));
+  const from = base ?? DEFAULT, out = merge(from, local, remote, base !== null, []) as AppState;
+  // Two different self-built weeks: the days belong to the week that won, they are never a mix of both.
+  if (![local, remote].some(s => same(s.program, from.program)) && !same(local.program, remote.program)) {
+    const won = base !== null ? local : remote, days = (c: AppState["custom"], own: boolean) => Object.entries(c).filter(([k]) => isCustomId(k) === own);
+    out.custom = Object.fromEntries([...days(out.custom, false), ...days(won.custom, true)]);
+  }
+  return normalize(out);
 }

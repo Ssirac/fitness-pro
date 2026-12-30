@@ -7,9 +7,11 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { StoreProvider } from "./store";
 import { RestProvider } from "./rest";
 import "./index.css";
+import { watchInstall } from "./lib/install";
 import { keepStorage } from "./lib/persist";
 
 void keepStorage();
+watchInstall();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode><ErrorBoundary><StoreProvider><RestProvider><UpdateBanner /><CloudSync /><App /></RestProvider></StoreProvider></ErrorBoundary></StrictMode>

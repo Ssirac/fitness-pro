@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Page } from "./types";
 import Layout from "./components/Layout";
+import Onboarding from "./components/Onboarding";
 import SharedProgram from "./components/SharedProgram";
 import ExerciseModal from "./components/ExerciseModal";
 import Dashboard from "./pages/Dashboard";
@@ -34,11 +35,12 @@ export default function App() {
           {page === "gallery" && <Gallery onOpenEx={setOpenEx} />}
           {page === "library" && <Library onOpenEx={setOpenEx} />}
           {page === "programs" && <Programs onStart={() => openDay("extra")} />}
-          {page === "progress" && <Progress />}
+          {page === "progress" && <Progress onOpenEx={setOpenEx} />}
           {page === "settings" && <Settings />}
           </Suspense>
         </motion.div>
       </AnimatePresence>
+      <Onboarding onDone={() => openDay("")} /* the new week is not in place yet; the workout page falls back to today */ />
       <SharedProgram onAdded={() => nav("programs")} />
       <ExerciseModal ex={openEx ? EX_MAP[openEx] : null} onClose={() => setOpenEx(null)} onOpen={setOpenEx} />
     </Layout>

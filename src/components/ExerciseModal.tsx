@@ -3,7 +3,10 @@ import { AlertTriangle, LayoutGrid, ListChecks, PlayCircle, Repeat, X } from "lu
 import { AnimatePresence, motion } from "framer-motion";
 import type { Exercise } from "../types";
 import ExerciseImage from "./ExerciseImage";
+import GoalEditor from "./GoalEditor";
+import { isTimed } from "../lib/kind";
 import ExerciseHistory from "./ExerciseHistory";
+import { compareOf } from "../data/wrong";
 import { videoOf } from "../data/videos";
 import { youtubeOf } from "../data/youtube";
 import ProVideo from "./ProVideo";
@@ -42,7 +45,7 @@ export default function ExerciseModal({ ex, onClose, onOpen }: { ex: Exercise | 
               ) : <span className="text-xs font-bold uppercase tracking-widest text-mut">{ex.group}</span>}
               <button autoFocus onClick={onClose} aria-label="Bağla" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-card2 text-tx hover:border-acc"><X size={18} /></button>
             </div>
-            {pro && view === "pro" ? <ProVideo key={ex.id} id={pro.id} channel={pro.channel} name={ex.name} /> : videoOf(ex.id) ? <ExercisePlayer key={ex.id} clip={videoOf(ex.id)!} name={ex.name} /> : <ExerciseImage ex={ex} className="w-full" eager />}
+            {pro && view === "pro" ? <ProVideo key={ex.id} id={pro.id} channel={pro.channel} name={ex.name} /> : videoOf(ex.id) ? <ExercisePlayer key={ex.id} clip={videoOf(ex.id)!} name={ex.name} compare={compareOf(ex.id)} /> : <ExerciseImage ex={ex} className="w-full" eager />}
             <div className="space-y-5 p-5 sm:p-7">
               <div>
                 <h2 className="text-2xl font-extrabold">{ex.name}</h2>
@@ -64,6 +67,7 @@ export default function ExerciseModal({ ex, onClose, onOpen }: { ex: Exercise | 
                 <h3 className="mb-2 flex items-center gap-2 font-bold text-amber-400"><AlertTriangle size={18} /> Tipik səhvlər</h3>
                 <ul className="space-y-1.5 text-sm text-mut">{ex.mistakes.map(m => <li key={m} className="flex gap-2"><span className="text-amber-400">•</span>{m}</li>)}</ul>
               </section>
+              {!isTimed(ex.group) && <GoalEditor exId={ex.id} name={ex.name} />}
               <ExerciseHistory exId={ex.id} />
               {similar.length > 0 && (
                 <section>

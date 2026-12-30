@@ -1,5 +1,5 @@
 import type { Muscle as BodyPart } from "react-body-highlighter";
-import type { DayPlan, Exercise, Muscle } from "../types";
+import type { Exercise, Muscle } from "../types";
 
 const part = (group: Muscle, target?: RegExp, not?: RegExp) => (e: Exercise) =>
   e.group === group && (!target || target.test(e.target)) && !(not && not.test(e.target));
@@ -26,7 +26,7 @@ export const BODY_PARTS: Partial<Record<BodyPart, { label: string; match: (e: Ex
 };
 
 /** Weekly sets per region, counting each program exercise on every region it belongs to. */
-export const weeklySets = (days: DayPlan[], byId: Record<string, Exercise>) => {
+export const weeklySets = (days: { items: { exId: string; sets: number }[] }[], byId: Record<string, Exercise>) => {
   const sets: Partial<Record<BodyPart, number>> = {};
   for (const it of days.flatMap(d => d.items)) {
     const ex = byId[it.exId];

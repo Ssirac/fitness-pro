@@ -1,15 +1,20 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { downloadBackup } from "../lib/backup";
-import { needsBackup, weekStreak } from "../lib/streak";
+import { needsBackup } from "../lib/streak";
 import ScheduleEditor from "../components/ScheduleEditor";
-import { Activity, CalendarCheck, CheckCircle2, Flame, Play, Trophy } from "lucide-react";
+import { CalendarCheck, Clock, Flame, Play, Trophy, Weight } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EXTRA_DAY, PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate } from "../lib/date";
-import { completedDays, currentDay, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { currentDay, dayIn, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { dayStreak, weekTop } from "../lib/motivation";
+import { fmtKg, fmtMinutes } from "../lib/report";
+import { weekMinutes } from "../lib/session";
+import Coach from "../components/Coach";
+import WeekGoal from "../components/WeekGoal";
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
 import StatCard from "../components/StatCard";
@@ -19,8 +24,8 @@ import MuscleMap from "../components/MuscleMap";
 export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: string) => void; onOpenEx: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const [editing, setEditing] = useState(false);
-  const streak = weekStreak(state);
-  const wk = weekKey(), ws = weekStats(state, wk), { day, isToday } = currentDay(), ds = dayStats(state, wk, day);
+  const wk = weekKey(), { day: plan, isToday } = currentDay(), day = dayIn(state, wk, plan), ds = dayStats(state, wk, plan);
+  const { minutes, streak, top } = useMemo(() => ({ minutes: weekMinutes(state, wk), streak: dayStreak(state), top: weekTop(state, wk) }), [state, wk]);
   const freq = muscleFrequency(), maxSets = Math.max(...freq.map(f => f.sets));
   const weeks = recentWeeks(6).map(w => ({ w: w.slice(5), pct: weekStats(state, w).pct }));
   const hist = history(state).slice(0, 4);
@@ -32,7 +37,7 @@ export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: str
       <header>
         <p className="text-sm text-mut">{name ? `Xoş gəldin, ${name}` : "Xoş gəldin"}</p>
         <h1 className="grad-text text-4xl font-black tracking-tight sm:text-5xl">FITNESS PRO</h1>
-        <p className="mt-1 text-mut">Həftəlik məşq proqramın{streak > 1 && <span className="ml-2 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-bold text-amber-400">{streak} həftə ardıcıl</span>}</p>
+        <p className="mt-1 text-mut">Həftəlik məşq proqramın</p>
       </header>
 
       {needsBackup(state) && (
@@ -52,12 +57,12 @@ export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: str
             <span className="w-fit rounded-full bg-acc/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-acc2">{isToday ? "Bu gün" : "Növbəti məşq"} · {day.name} · {day.label}</span>
             <h2 className="mt-3 text-3xl font-extrabold">{day.focus}</h2>
             <p className="mt-1 text-sm text-mut">{day.items.length} hərəkət · {day.items.reduce((s, i) => s + i.sets, 0)} set</p>
-            <div className="mt-5 flex items-center gap-5">
+            <div className="order-last mt-5 flex items-center gap-5 lg:order-none">
               <ProgressRing value={ds.pct} size={96} stroke={8} label="hazır" />
               <div className="text-sm text-mut"><b className="text-xl text-tx">{ds.done}/{ds.total}</b><br />hərəkət tamamlandı</div>
             </div>
-            <button onClick={() => onOpenDay(day.id)} className="mt-6 flex w-fit items-center gap-2 rounded-2xl btn-grad px-6 py-3.5 font-bold transition hover:scale-[1.02]">
-              <Play size={18} fill="currentColor" /> {ds.done === 0 ? "Məşqə başla" : ds.done === ds.total ? "Məşqə bax" : "Məşqə davam et"}
+            <button onClick={() => onOpenDay(day.id)} className="mt-5 flex w-full items-center justify-center gap-3 lg:mt-6 rounded-2xl btn-grad px-6 py-5 text-xl font-black transition hover:scale-[1.01]">
+              <Play size={24} fill="currentColor" /> {ds.done === 0 ? "Məşqə başla" : ds.done === ds.total ? "Məşqə bax" : "Məşqə davam et"}
             </button>
           </div>
         </div>
@@ -66,15 +71,19 @@ export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: str
         </div>
       </motion.section>
 
+      <WeekGoal />
+
+      <Coach onOpenEx={onOpenEx} />
+
       <QuickWorkout onOpenDay={onOpenDay} onOpenEx={onOpenEx} />
 
       <MuscleMap onOpenEx={onOpenEx} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={CheckCircle2} label="Tamamlanan hərəkət" value={`${ws.done}/${ws.total}`} hint="bu həftə" />
-        <StatCard icon={Activity} label="Həftəlik irəliləyiş" value={`${ws.pct}%`} />
-        <StatCard icon={Trophy} label="Bitən məşq" value={`${completedDays(state, wk)}/${PROGRAM.length}`} hint="bu həftə" />
-        <StatCard icon={Flame} label="Qaldırılan həcm" value={`${weekVolume(state, wk).toLocaleString()} kq`} hint="çəki × təkrar × set" />
+        <StatCard icon={Clock} label="Ümumi məşq müddəti" value={minutes ? fmtMinutes(minutes) : "—"} hint="bu həftə" />
+        <StatCard icon={Weight} label="Qaldırılan ümumi çəki" value={fmtKg(weekVolume(state, wk))} hint="bu həftə" />
+        <StatCard icon={Trophy} label={top && EX_MAP[top.exId] ? `Ən yaxşı nəticə: ${EX_MAP[top.exId].name}` : "Ən yaxşı nəticə"} value={top ? `${top.weight} kq × ${top.reps}` : "—"} hint="bu həftə" />
+        <StatCard icon={Flame} label="Ardıcıl məşq günləri" value={streak} hint="planlı istirahət pozmur" />
       </section>
 
       <section>
@@ -131,7 +140,16 @@ export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: str
 
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><CalendarCheck size={20} className="text-acc2" /> Son məşqlər</h2>
-        {hist.length === 0 ? <p className="text-sm text-mut">Hələ məşq qeydə alınmayıb. Tarixçəni başlatmaq üçün bir hərəkəti tamamla.</p> : (
+        {hist.length === 0 ? 
+          <div>
+            <p className="text-sm text-mut">Tamamladığın məşqlər burada belə görünəcək:</p>
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-dashed border-line bg-card2 p-4 text-sm opacity-80">
+              <div><span className="mb-1 inline-block rounded-full border border-line px-2 py-0.5 text-[10px] font-bold tracking-wider text-mut">NÜMUNƏ</span><div className="font-semibold">{plan.name} · {plan.focus}</div><div className="text-xs text-mut">52 dəq · 18 set · 4 200 kq</div></div>
+              <span className="rounded-full btn-grad px-3 py-1 text-xs font-bold">{plan.items.length}/{plan.items.length}</span>
+            </div>
+            <button onClick={() => onOpenDay(plan.id)} className="mt-3 flex items-center gap-2 rounded-xl border border-acc/50 bg-acc/10 px-4 py-2.5 text-sm font-bold text-acc2 hover:bg-acc/25"><Play size={15} fill="currentColor" /> İlk məşqini başlat</button>
+          </div>
+         : (
           <ul className="divide-y divide-line">
             {hist.map(h => (
               <li key={h.date.getTime() + h.day.id} className="flex items-center justify-between py-3 text-sm">
