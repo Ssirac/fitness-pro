@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import Tick from "./Tick";
 import type { SetEntry } from "../types";
 import { suggest } from "../lib/sets";
 
@@ -22,7 +22,7 @@ export default function SetRows({ rows, last, weight, reps, unit, target, name, 
               <input type="number" inputMode="decimal" min={0} step={0.5} value={row.w ?? ""} placeholder={s.w !== null ? String(s.w) : "—"} onChange={e => onSet(i, { w: num(e.target.value) })} aria-label={`${name} set ${i + 1} çəkisi`} className={field} />
               <input type="number" inputMode="numeric" min={0} value={row.r ?? ""} placeholder={s.r !== null ? String(s.r) : target} onChange={e => onSet(i, { r: num(e.target.value) })} aria-label={`${name} set ${i + 1}, ${unit.toLowerCase()}`} className={field} />
               <button onClick={() => onSet(i, row.done ? { done: false } : { done: true, ...s })} role="checkbox" aria-checked={row.done} aria-label={`${name} set ${i + 1} tamamlandı`}
-                className={`grid h-11 w-11 place-items-center rounded-xl border transition ${row.done ? "btn-grad border-transparent" : i === next ? "border-acc bg-acc/10 text-acc2" : "border-line bg-card2 text-mut"}`}><Check size={20} /></button>
+                className={`grid h-11 w-11 place-items-center rounded-xl border transition active:scale-90 ${row.done ? "btn-grad border-transparent" : i === next ? "border-acc bg-acc/10 text-acc2" : "border-line bg-card2 text-mut"}`}><Tick on={row.done} /></button>
             </li>
           );
         })}

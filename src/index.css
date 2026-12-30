@@ -11,6 +11,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:ra
 .grad-text{background:linear-gradient(90deg,#fff,#E9EAE7 55%,#FF7062);-webkit-background-clip:text;background-clip:text;color:transparent}
 :root.light .grad-text{background:linear-gradient(90deg,#141517,#B82A20);-webkit-background-clip:text;background-clip:text}
 .btn-grad{background:linear-gradient(135deg,#C42F25,#E0473B);color:#fff;box-shadow:0 8px 24px rgba(214,58,47,.28)}
+.glow{box-shadow:0 0 12px rgba(255,112,98,.45)}
+:root.light .glow{box-shadow:none}
 .skeleton{background:linear-gradient(100deg,var(--card2) 30%,var(--line) 50%,var(--card2) 70%);background-size:200% 100%;animation:sk 1.3s linear infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .demo-f1{opacity:0;animation:demo 1.8s ease-in-out infinite}

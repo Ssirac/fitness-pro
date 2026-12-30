@@ -3,25 +3,28 @@ import { motion } from "framer-motion";
 import { downloadBackup } from "../lib/backup";
 import { needsBackup } from "../lib/streak";
 import ScheduleEditor from "../components/ScheduleEditor";
-import { CalendarCheck, Clock, Flame, Play, Trophy, Weight } from "lucide-react";
+import { CalendarCheck, Clock, Flame, Play, Trophy, Weight, Zap } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { EXTRA_DAY, PROGRAM, WEEKDAYS, WEEKDAYS_SHORT } from "../data/program";
+import { customActive, EXTRA_DAY } from "../data/program";
+import { READY } from "../data/ready";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate } from "../lib/date";
-import { currentDay, dayIn, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, todayIdx, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { currentDay, dayIn, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, weekKey, weekStats, weekVolume } from "../lib/progress";
 import { dayStreak, weekTop } from "../lib/motivation";
 import { fmtKg, fmtMinutes } from "../lib/report";
 import { weekMinutes } from "../lib/session";
 import Coach from "../components/Coach";
 import WeekGoal from "../components/WeekGoal";
+import WeekCalendar from "../components/WeekCalendar";
+import MuscleDays from "../components/MuscleDays";
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
 import StatCard from "../components/StatCard";
 import QuickWorkout from "../components/QuickWorkout";
 import MuscleMap from "../components/MuscleMap";
 
-export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: string) => void; onOpenEx: (id: string) => void }) {
+export default function Dashboard({ onOpenDay, onOpenEx, onReady }: { onReady: () => void; onOpenDay: (id: string) => void; onOpenEx: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const [editing, setEditing] = useState(false);
   const wk = weekKey(), { day: plan, isToday } = currentDay(), day = dayIn(state, wk, plan), ds = dayStats(state, wk, plan);
@@ -71,6 +74,14 @@ export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: str
         </div>
       </motion.section>
 
+      <WeekCalendar onOpenDay={onOpenDay} onOpenEx={onOpenEx}
+        action={<button onClick={() => setEditing(v => !v)} aria-expanded={editing} className="shrink-0 rounded-xl border border-acc/50 bg-acc/10 px-3 py-2 text-xs font-bold text-acc2 hover:bg-acc/25">{editing ? "Bağla" : "Günləri dəyiş"}</button>}>
+        {editing && <div className="mb-4 rounded-2xl border border-line bg-card p-4"><ScheduleEditor /></div>}
+        {!customActive() && <button onClick={onReady} className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-acc/50 bg-acc/10 px-4 py-3 text-left text-sm transition-colors hover:bg-acc/20"><Zap size={18} className="shrink-0 text-acc2" /><span className="min-w-0 flex-1"><b>{READY.name}</b> proqramı hazırdır</span><span className="shrink-0 font-bold text-acc2">Bax</span></button>}
+      </WeekCalendar>
+
+      <MuscleDays onOpenDay={onOpenDay} />
+
       <WeekGoal />
 
       <Coach onOpenEx={onOpenEx} />
@@ -84,28 +95,6 @@ export default function Dashboard({ onOpenDay, onOpenEx }: { onOpenDay: (id: str
         <StatCard icon={Weight} label="Qaldırılan ümumi çəki" value={fmtKg(weekVolume(state, wk))} hint="bu həftə" />
         <StatCard icon={Trophy} label={top && EX_MAP[top.exId] ? `Ən yaxşı nəticə: ${EX_MAP[top.exId].name}` : "Ən yaxşı nəticə"} value={top ? `${top.weight} kq × ${top.reps}` : "—"} hint="bu həftə" />
         <StatCard icon={Flame} label="Ardıcıl məşq günləri" value={streak} hint="planlı istirahət pozmur" />
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Həftəlik cədvəl <span className="ml-1 text-sm font-semibold text-mut">· həftədə {PROGRAM.length} dəfə</span></h2>
-          <button onClick={() => setEditing(v => !v)} aria-expanded={editing} className="rounded-xl border border-acc/50 bg-acc/10 px-3 py-2 text-xs font-bold text-acc2 hover:bg-acc/25">{editing ? "Bağla" : "Günləri dəyiş"}</button>
-        </div>
-        {editing && <div className="mb-4 rounded-2xl border border-line bg-card p-4"><ScheduleEditor /></div>}
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-3">
-          {WEEKDAYS.map((n, i) => {
-            const p = PROGRAM.find(d => d.weekday === i), st = p ? dayStats(state, wk, p) : null, today = i === todayIdx();
-            const body = (
-              <>
-                <div className="text-[10px] font-bold uppercase tracking-wider sm:text-xs">{WEEKDAYS_SHORT[i]}</div>
-                <div className="mt-2 text-[10px] leading-tight sm:text-xs">{p ? p.label : "İstirahət"}</div>
-                {st && <div className="mx-auto mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${st.pct}%` }} /></div>}
-              </>
-            );
-            const cls = `relative rounded-2xl border p-2 text-center transition sm:p-3 ${p ? "border-acc/50 bg-acc/10 hover:bg-acc/20" : "border-line bg-card text-mut"} ${today ? "ring-2 ring-acc2" : ""}`;
-            return p ? <button key={n} onClick={() => onOpenDay(p.id)} className={cls} aria-label={`${n}: ${p.focus}`}>{body}</button> : <div key={n} className={cls}>{body}</div>;
-          })}
-        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

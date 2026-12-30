@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Check, CheckCheck, Info, Link2, Link2Off, NotebookPen, Play, Replace, RotateCcw, Target, TrendingDown, Trophy, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCheck, Info, Link2, Link2Off, NotebookPen, Play, Replace, RotateCcw, Target, TrendingDown, Trophy, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import type { DayPlan, Exercise, PlanItem } from "../types";
 import { useStore } from "../store";
 import { getLog, ik, slot } from "../lib/progress";
@@ -12,6 +12,7 @@ import { isTimed } from "../lib/kind";
 import { doneSets, finishSets, setRows, topReps, updateSet } from "../lib/sets";
 import { goalOf, plateau } from "../lib/motivation";
 import SetRows from "./SetRows";
+import Tick from "./Tick";
 import type { SetEntry } from "../types";
 
 interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk: string; onOpen: (id: string) => void; onRemove?: () => void; onMove?: (dir: -1 | 1) => void; ssLabel?: string; canLink?: boolean; linked?: boolean; onLink?: () => void; restOnDone?: boolean; onSwap?: () => void; swappedFrom?: string; onUnswap?: () => void; }
@@ -59,7 +60,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
 
   return (
     <motion.article layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index * 0.04, 0.3) }}
-      className={`group overflow-hidden rounded-2xl border bg-card transition-colors ${log.done ? "border-acc/70" : "border-line hover:border-acc/40"}`}>
+      className={`group overflow-hidden rounded-2xl border bg-card transition duration-200 hover:shadow-xl hover:shadow-black/20 ${log.done ? "border-acc/70" : "border-line hover:border-acc/60"}`}>
       <button onClick={() => onOpen(ex.id)} className="relative block w-full text-left" aria-label={`${ex.name} haqqında ətraflı`}>
         <ExerciseImage ex={ex} className="w-full" />
         <span className="absolute bottom-3 left-3 flex items-center gap-1.5">
@@ -69,7 +70,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
         <span className="absolute left-3 top-3 grid h-7 min-w-7 place-items-center rounded-full bg-black/70 px-2 text-xs font-bold text-acc2">{index + 1}</span>
         <span className="absolute right-3 top-3 rounded-full btn-grad px-3 py-1 text-xs font-bold">{item.sets} × {item.reps}</span>
         <span className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white opacity-90"><Info size={16} /></span>
-        {log.done && <span className="absolute inset-0 grid place-items-center bg-acc/25"><span className="grid h-14 w-14 place-items-center rounded-full btn-grad"><Check size={30} /></span></span>}
+        <AnimatePresence initial={false}>{log.done && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-acc/25"><motion.span initial={{ scale: .4 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 18 }} className="grid h-14 w-14 place-items-center rounded-full btn-grad"><Tick on size={30} /></motion.span></motion.span>}</AnimatePresence>
       </button>
       <div className="space-y-3 p-4">
         <div>
@@ -106,7 +107,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm font-semibold text-mut">Hədəf: <span className="text-tx">{item.sets} × {item.reps}</span></div>
             <button onClick={toggle} role="checkbox" aria-checked={log.done} aria-label={`${ex.name} tamamlandı kimi işarələ`}
-              className={`grid h-11 w-11 place-items-center rounded-xl border transition ${log.done ? "btn-grad border-transparent" : "border-line bg-card2 text-mut hover:border-acc"}`}><Check size={20} /></button>
+              className={`grid h-11 w-11 place-items-center rounded-xl border transition ${log.done ? "btn-grad border-transparent" : "border-line bg-card2 text-mut hover:border-acc"}`}><Tick on={log.done} /></button>
           </div>
         ) : <SetRows rows={rows} last={last?.sets} weight={usual} reps={usualReps} unit={/san/.test(item.reps) || ex.id === "plank" ? "Saniyə" : "Təkrar"} target={item.reps.replace(/ ?san/, "")} name={ex.name} onSet={onSet} />}
         <div className="flex gap-2">

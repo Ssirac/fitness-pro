@@ -4,7 +4,7 @@ import { customActive, WEEKDAYS } from "../data/program";
 import { EX_MAP } from "../data/exercises";
 import { DAY_CHOICES, generate, GEAR, GOALS, GYM, HOME_GEAR, LEVELS, REST, type Gear, type Place, type Wishes } from "../lib/generate";
 import { newId } from "../lib/share";
-import { weekly } from "../lib/weekly";
+import { keptWeek } from "../lib/weekly";
 import { useStore } from "../store";
 
 const Choice = ({ on, label, hint, onClick, children }: { on: boolean; label: string; hint?: string; onClick: () => void; children?: React.ReactNode }) => (
@@ -29,7 +29,7 @@ export default function PlanWizard({ onDone, welcome }: { onDone: () => void; we
 
   const start = () => {
     if (!plan) return;
-    dispatch({ t: "applyPlan", ...plan, prefs: { goal: w.goal, level: w.level, restSeconds: REST[w.goal], weekGoal: undefined }, keep: replacing ? { ...weekly(state), id: newId("g") } : undefined });
+    dispatch({ t: "applyPlan", ...plan, prefs: { goal: w.goal, level: w.level, restSeconds: REST[w.goal], weekGoal: undefined }, keep: keptWeek(state, newId("g")) });
     onDone();
   };
 

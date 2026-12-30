@@ -343,6 +343,7 @@ export const ANIMS: Record<string, string> = {
   wextdb: "wextdb",
   wcurlcable: "wcurlcable",
   wcurlback: "wcurlback",
+  assistpull: "assistpull",
   jumpsquat: "jumpsquat",
   starjump: "starjump",
   tuckjump: "tuckjump",

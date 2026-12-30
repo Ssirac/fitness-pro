@@ -8,10 +8,11 @@ import { same } from "../lib/merge";
 import { weekly } from "../lib/weekly";
 import { useStore } from "../store";
 import ProgramEditor from "../components/ProgramEditor";
+import ReadyCard from "../components/ReadyCard";
 
 const btn = "flex items-center gap-2 rounded-xl border border-line bg-card2 px-3 py-2 text-xs font-semibold hover:border-acc disabled:opacity-40";
 
-export default function Programs({ onStart }: { onStart: () => void }) {
+export default function Programs({ onStart, onOpenDay }: { onStart: () => void; onOpenDay: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const [editing, setEditing] = useState<Program | null>(null);
   const [pending, setPending] = useState(""); // key of a button waiting for a second tap
@@ -74,6 +75,7 @@ export default function Programs({ onStart }: { onStart: () => void }) {
   return (
     <div className="space-y-5">
       <header><h1 className="text-3xl font-black">Proqramlarım</h1><p className="text-mut">Öz məşq proqramlarını qur və linklə başqaları ilə paylaş. Linkdə yalnız hərəkətlər, setlər və adlar gedir.</p></header>
+      <ReadyCard onOpenDay={onOpenDay} />
       <div className="flex flex-wrap gap-2">
         <button onClick={() => setEditing({ id: newId("g"), name: "", days: [{ name: "Gün 1", items: [] }] })} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold"><Plus size={16} /> Yeni proqram</button>
         <button className={btn} disabled={!EXTRA_DAY.items.length || mine.length >= 30} onClick={() => { save(copyOf({ id: "x", name: "Əlavə məşqim", days: [{ name: "Gün 1", items: EXTRA_DAY.items }] })); setMsg("Əlavə məşqdəki siyahı proqram kimi saxlandı."); }}><Copy size={14} /> Əlavə məşqi proqram kimi saxla</button>

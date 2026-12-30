@@ -8,6 +8,9 @@ import { currentDay, dayIn, dayStats, getLog, ik, slot, weekKey } from "../lib/p
 import ExerciseCard from "../components/ExerciseCard";
 import SwapSheet from "../components/SwapSheet";
 import ProgressRing from "../components/ProgressRing";
+import Bar from "../components/Bar";
+import WorkoutTimer from "../components/WorkoutTimer";
+import { doneSets } from "../lib/sets";
 import type { PlanItem } from "../types";
 import { sessionSummary } from "../lib/session";
 import { useWakeLock } from "../lib/wake";
@@ -30,6 +33,8 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   const startFocus = () => setFocus(Math.max(0, day.items.findIndex((_, i) => !isDone(i))));
   const at = focus === null || !day.items.length ? null : Math.min(focus, day.items.length - 1);
   useWakeLock(state.prefs.keepAwake);
+  const setsAll = day.items.reduce((n, i) => n + i.sets, 0);
+  const setsDone = day.items.reduce((n, it, i) => { const l = getLog(state, wk, day.id, it.exId, ik(it, i)), k = doneSets(l).length; return n + Math.min(it.sets, k || (l.done ? it.sets : 0)); }, 0);
   const sum = sessionSummary(state, wk, plan);
   const tags = day.items.map((it, i) => (ownItems ? it.ss : state.mainSS[day.base]?.[String(i)]));
   const letters = new Map<string, string>();
@@ -63,14 +68,18 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
         })}
       </div>
 
-      <motion.header key={day.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-between gap-4 rounded-3xl border border-line bg-card p-5">
-        <div>
+      <motion.header key={day.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-3xl border border-line bg-card p-5">
+        <div className="flex items-center justify-between gap-4"><div>
           <div className="text-xs font-bold uppercase tracking-wider text-acc2">{day.name} — {day.label}</div>
           <h1 className="text-2xl font-black sm:text-3xl">{day.focus}</h1>
           <p className="mt-1 text-sm text-mut">{st.total} hərəkətdən {st.done}-i tamamlandı</p>
           <button onClick={clearDay} disabled={st.done === 0} className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-mut hover:text-tx disabled:opacity-40"><RotateCcw size={14} /> Bu günün işarələrini sil</button>
         </div>
-        <ProgressRing value={st.pct} label="hazır" />
+        <ProgressRing value={st.pct} label="hazır" /></div>
+        {st.total > 0 && <div className="mt-4 grid items-center gap-4 border-t border-line pt-4 sm:grid-cols-[1fr_minmax(260px,320px)]">
+          <div><div className="mb-2 flex justify-between text-xs text-mut"><span>Tamamlanan setlər</span><b className="tabular-nums text-tx">{setsDone}/{setsAll}</b></div><Bar pct={setsAll ? (setsDone / setsAll) * 100 : 0} label="Tamamlanan setlər" className="h-3" /></div>
+          <WorkoutTimer day={`${day.name}: ${day.focus}`} sets={setsDone} complete={st.pct === 100} />
+        </div>}
       </motion.header>
 
       {sum.done > 0 && (
@@ -118,7 +127,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
       {at !== null && (
         <section aria-label="Fokus rejimi" className="mx-auto max-w-md space-y-3">
           <div className="flex items-center justify-between text-sm"><span className="font-bold">Hərəkət {at + 1} / {day.items.length}</span><button onClick={() => setFocus(null)} className="font-semibold text-mut hover:text-tx">Siyahıya qayıt</button></div>
-          <div className="h-2 overflow-hidden rounded-full bg-card2"><div className="h-full rounded-full bg-gradient-to-r from-acc to-acc2" style={{ width: `${st.pct}%` }} /></div>
+          <Bar pct={st.pct} className="h-2" />
           {card(at)}
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setFocus(at - 1)} disabled={at === 0} className="rounded-2xl border border-line bg-card py-3.5 text-sm font-bold disabled:opacity-40">← Əvvəlki</button>

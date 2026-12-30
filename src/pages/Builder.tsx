@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import PlanWizard from "../components/PlanWizard";
+import ReadyCard from "../components/ReadyCard";
 import Sheet from "../components/Sheet";
 import { Sparkles, ArrowDown, ArrowUp, Check, Play, Plus, Search, Trash2, X } from "lucide-react";
 import { SHOWN, EX_MAP, MUSCLES } from "../data/exercises";
@@ -119,6 +120,8 @@ export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx:
   return (
     <div className="space-y-6">
       <header><h1 className="text-3xl font-black">Proqram yarat</h1><p className="text-mut">Məşq günlərini seç, hər günə istədiyin hərəkətləri əlavə et. Proqramın hazır olan kimi Panel və Məşq bölmələrində işləyir.</p><button onClick={onPrograms} className="mt-3 rounded-xl border border-acc/50 bg-acc/10 px-4 py-2.5 text-sm font-bold text-acc2">Proqramlarım və paylaşım</button></header>
+
+      <ReadyCard onOpenDay={onOpenDay} />
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-acc/50 bg-acc/10 p-5">
         <div className="min-w-0 flex-1 basis-60"><h2 className="flex items-center gap-2 text-lg font-extrabold"><Sparkles size={20} className="text-acc2" /> Mənim üçün hazırla</h2>
