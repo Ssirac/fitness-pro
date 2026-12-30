@@ -15,13 +15,14 @@ const Progress = lazy(() => import("./pages/Progress"));
 const Settings = lazy(() => import("./pages/Settings"));
 import { EX_MAP } from "./data/exercises";
 import { currentDay } from "./lib/progress";
+import { rememberPage, returnPage } from "./lib/stale";
 
 export default function App() {
-  const [page, setPage] = useState<Page>("dashboard");
+  const [page, setPage] = useState<Page>(() => { try { return returnPage(sessionStorage, Date.now()) ?? "dashboard"; } catch { return "dashboard"; } });
   const [dayId, setDayId] = useState<string>(() => currentDay().day.id);
   const [openEx, setOpenEx] = useState<string | null>(null);
 
-  const nav = (p: Page) => { setPage(p); window.scrollTo({ top: 0 }); };
+  const nav = (p: Page) => { rememberPage(p); setPage(p); window.scrollTo({ top: 0 }); };
   const openDay = (id: string) => { setDayId(id); nav("workout"); };
 
   return (

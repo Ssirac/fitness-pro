@@ -4,7 +4,7 @@ import { Minus, Pause, Play, Plus, RotateCcw, Timer, X } from "lucide-react";
 import { useStore } from "./store";
 import { beep, unlockAudio, vibrate } from "./lib/sound";
 
-interface RestCtx { start: (sec?: number) => void; }
+interface RestCtx { start: (sec?: number) => void; stop: () => void; }
 const C = createContext<RestCtx | null>(null);
 export const useRest = () => { const c = useContext(C); if (!c) throw new Error("RestProvider missing"); return c; };
 
@@ -54,7 +54,7 @@ export function RestProvider({ children }: { children: ReactNode }) {
     else if (finished || remaining <= 0) begin(total, true);
     else { if (soundRef.current) unlockAudio(); endRef.current = Date.now() + remaining; lastBeep.current = -1; setRunning(true); }
   };
-  const reset = () => { setRunning(false); setFinished(false); setTotal(restSeconds * 1000); setRemaining(restSeconds * 1000); };
+  const reset = useCallback(() => { setRunning(false); setFinished(false); setTotal(restSeconds * 1000); setRemaining(restSeconds * 1000); }, [restSeconds]);
   const adjust = (d: number) => {
     const delta = d * 1000;
     if (running) { endRef.current = Math.max(Date.now() + 5000, endRef.current + delta); setTotal(t => Math.max(5000, t + delta)); }
@@ -62,7 +62,7 @@ export function RestProvider({ children }: { children: ReactNode }) {
   };
   const pick = (s: number) => { dispatch({ t: "prefs", p: { restSeconds: s } }); begin(s * 1000, true); };
 
-  const value = useMemo(() => ({ start }), [start]);
+  const value = useMemo(() => ({ start, stop: reset }), [start, reset]);
   const active = running || finished || remaining < total;
   const pct = total ? Math.min(1, Math.max(0, remaining / total)) : 0;
   const R = 54, CIRC = 2 * Math.PI * R;

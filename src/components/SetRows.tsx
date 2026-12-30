@@ -1,6 +1,8 @@
 import Tick from "./Tick";
 import type { SetEntry } from "../types";
 import { suggest } from "../lib/sets";
+import { holdSeconds } from "../lib/hold";
+import HoldTimer from "./HoldTimer";
 
 interface Props { rows: SetEntry[]; last?: SetEntry[]; weight?: number | null; reps?: number | null; unit: string; target: string; name: string; onSet: (i: number, change: Partial<SetEntry>) => void; }
 const num = (v: string): number | null => { const n = parseFloat(v.replace(",", ".")); return isNaN(n) || n < 0 ? null : n; };
@@ -10,6 +12,7 @@ const cols = "grid grid-cols-[2.25rem_1fr_1fr_2.75rem] items-center gap-2";
 /** The workout table: set, weight, reps, done. Empty fields show what one tap on "done" would record. */
 export default function SetRows({ rows, last, weight, reps, unit, target, name, onSet }: Props) {
   const next = rows.findIndex(r => !r.done);
+  const plan = next < 0 ? null : suggest(rows, next, last, weight, reps), seconds = holdSeconds(plan?.r ?? null, target);
   return (
     <div>
       <div className={`${cols} mb-1.5 text-center text-[11px] font-semibold text-mut`}><span>Set</span><span>Çəki (kq)</span><span>{unit}</span><span className="sr-only">Tamamlandı</span></div>
@@ -27,6 +30,7 @@ export default function SetRows({ rows, last, weight, reps, unit, target, name, 
           );
         })}
       </ol>
+      {unit === "Saniyə" && plan && <HoldTimer name={name} set={next + 1} seconds={seconds} onDone={() => onSet(next, { done: true, ...plan, r: seconds })} />}
     </div>
   );
 }

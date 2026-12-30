@@ -6,6 +6,7 @@ import InstallCard from "../components/InstallCard";
 import OfflineCard from "../components/OfflineCard";
 import StorageStatus from "../components/StorageStatus";
 import ScheduleEditor from "../components/ScheduleEditor";
+import Reminders from "../components/Reminders";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { weekKey } from "../lib/progress";
@@ -55,6 +56,8 @@ export default function Settings() {
 
 
       <Card title="Məşq günləri"><ScheduleEditor /></Card>
+
+      <Card title="Xatırlatma"><Reminders /></Card>
 
       <Card title="Məşq zamanı">
         <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
@@ -123,7 +126,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.20 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.21 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

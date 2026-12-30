@@ -23,3 +23,5 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:ra
 .no-scrollbar{scrollbar-width:none}
 .no-scrollbar::-webkit-scrollbar{display:none}
 *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+input[type="time"],select{color-scheme:dark}
+:root.light :is(input[type="time"],select){color-scheme:light}

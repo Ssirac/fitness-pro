@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { downloadBackup } from "../lib/backup";
 import { needsBackup } from "../lib/streak";
 import ScheduleEditor from "../components/ScheduleEditor";
-import { CalendarCheck, Clock, Flame, Play, Trophy, Weight, Zap } from "lucide-react";
+import { Bell, CalendarCheck, Clock, Flame, Play, Trophy, Weight, Zap } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { customActive, EXTRA_DAY } from "../data/program";
 import { READY } from "../data/ready";
@@ -18,6 +18,8 @@ import Coach from "../components/Coach";
 import WeekGoal from "../components/WeekGoal";
 import WeekCalendar from "../components/WeekCalendar";
 import MuscleDays from "../components/MuscleDays";
+import Reminders from "../components/Reminders";
+import Sheet from "../components/Sheet";
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
 import StatCard from "../components/StatCard";
@@ -26,7 +28,7 @@ import MuscleMap from "../components/MuscleMap";
 
 export default function Dashboard({ onOpenDay, onOpenEx, onReady }: { onReady: () => void; onOpenDay: (id: string) => void; onOpenEx: (id: string) => void }) {
   const { state, dispatch } = useStore();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false), [remind, setRemind] = useState(false), closeRemind = useCallback(() => setRemind(false), []);
   const wk = weekKey(), { day: plan, isToday } = currentDay(), day = dayIn(state, wk, plan), ds = dayStats(state, wk, plan);
   const { minutes, streak, top } = useMemo(() => ({ minutes: weekMinutes(state, wk), streak: dayStreak(state), top: weekTop(state, wk) }), [state, wk]);
   const freq = muscleFrequency(), maxSets = Math.max(...freq.map(f => f.sets));
@@ -75,10 +77,12 @@ export default function Dashboard({ onOpenDay, onOpenEx, onReady }: { onReady: (
       </motion.section>
 
       <WeekCalendar onOpenDay={onOpenDay} onOpenEx={onOpenEx}
-        action={<button onClick={() => setEditing(v => !v)} aria-expanded={editing} className="shrink-0 rounded-xl border border-acc/50 bg-acc/10 px-3 py-2 text-xs font-bold text-acc2 hover:bg-acc/25">{editing ? "Bağla" : "Günləri dəyiş"}</button>}>
+        action={<div className="flex shrink-0 gap-2"><button onClick={() => setRemind(true)} aria-label="Məşq günlərini təqvimə əlavə et" title="Xatırlatma" className="grid h-9 w-9 place-items-center rounded-xl border border-acc/50 bg-acc/10 text-acc2 hover:bg-acc/25"><Bell size={16} /></button><button onClick={() => setEditing(v => !v)} aria-expanded={editing} className="shrink-0 rounded-xl border border-acc/50 bg-acc/10 px-3 py-2 text-xs font-bold text-acc2 hover:bg-acc/25">{editing ? "Bağla" : "Günləri dəyiş"}</button></div>}>
         {editing && <div className="mb-4 rounded-2xl border border-line bg-card p-4"><ScheduleEditor /></div>}
         {!customActive() && <button onClick={onReady} className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-acc/50 bg-acc/10 px-4 py-3 text-left text-sm transition-colors hover:bg-acc/20"><Zap size={18} className="shrink-0 text-acc2" /><span className="min-w-0 flex-1"><b>{READY.name}</b> proqramı hazırdır</span><span className="shrink-0 font-bold text-acc2">Bax</span></button>}
       </WeekCalendar>
+
+      <AnimatePresence>{remind && <Sheet title="Məşq xatırlatması" hint="Telefonun təqvimi xatırladır, sayt bağlı olsa da" onClose={closeRemind}><Reminders /></Sheet>}</AnimatePresence>
 
       <MuscleDays onOpenDay={onOpenDay} />
 
