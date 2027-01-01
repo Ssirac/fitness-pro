@@ -1,23 +1,14 @@
 import type { AppState } from "../types";
 import { BASE, EXTRA_ID, isCustomId, PROGRAM } from "../data/program";
 import { oneRM } from "./calc";
+import { addDays, allDone, daysBetween as days, trainingDays } from "./days";
+import { pausedDays } from "./pause";
 import { assisted } from "./load";
 import { bestWeight, entries, type Perf } from "./records";
-import { completedDays, dateOf, iso, weekDone, weekKey, weekVolume, type DoneSet } from "./progress";
-import { weekStreak } from "./streak";
+import { completedDays, iso, weekDone, weekKey, weekVolume, type DoneSet } from "./progress";
+import { pausedWeek, weekStreak } from "./streak";
 
-export interface Dated extends DoneSet { date: Date; wk: string; }
-
-/** Every completed exercise ever, with the calendar day it was done on. */
-export const allDone = (s: AppState): Dated[] =>
-  Object.keys(s.logs).flatMap(wk => weekDone(s, wk).map(l => ({ ...l, wk, date: l.at ? new Date(l.at) : dateOf(wk, 0) })));
-
-/** Calendar days with training, oldest first. */
-export const trainingDays = (s: AppState): string[] => [...new Set(allDone(s).map(l => iso(l.date)))].sort();
-
-const DAY = 86400000;
-const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
-
+export { allDone, trainingDays };
 /** The longest pause the weekly program allows between two workouts, plus one spare day. */
 export function allowedGap(weekdays: number[]): number {
   const d = [...new Set(weekdays)].sort((a, b) => a - b);
@@ -25,12 +16,15 @@ export function allowedGap(weekdays: number[]): number {
   return Math.max(...d.map((x, i) => (i + 1 < d.length ? d[i + 1] - x : d[0] + 7 - x))) + 1;
 }
 
-/** Training days in a row without a pause longer than the program plans. */
+/** Training days in a row without a gap longer than the program plans. Days of a marked pause are not counted in the gap. */
 export function dayStreak(s: AppState, now = new Date(), gap = allowedGap(PROGRAM.map(p => p.weekday))): number {
   const list = trainingDays(s);
-  if (!list.length || days(list[list.length - 1], iso(now)) > gap) return 0;
+  if (!list.length) return 0;
+  const off = [...pausedDays(s, now)], today = iso(now), end = list[list.length - 1];
+  const idle = (a: string, b: string) => days(a, b) - off.filter(d => d > a && d < b).length;
+  if (idle(end, today) - (off.includes(today) && today > end ? 1 : 0) > gap) return 0;
   let n = 1;
-  for (let i = list.length - 1; i > 0 && days(list[i - 1], list[i]) <= gap; i--) n++;
+  for (let i = list.length - 1; i > 0 && idle(list[i - 1], list[i]) <= gap; i--) n++;
   return n;
 }
 
@@ -104,8 +98,10 @@ export function badges(s: AppState): Badge[] {
 /** Longest run of weeks with training, current or past. */
 export function longestWeeks(s: AppState): number {
   const w = Object.keys(s.logs).filter(k => weekDone(s, k).length).sort();
+  const off = pausedDays(s);
+  const joined = (a: string, b: string) => { for (let d = addDays(a, 7); d < b; d = addDays(d, 7)) if (!pausedWeek(off, d)) return false; return true; };
   let best = 0, run = 0;
-  w.forEach((k, i) => { run = i && days(w[i - 1], k) === 7 ? run + 1 : 1; best = Math.max(best, run); });
+  w.forEach((k, i) => { run = i && joined(w[i - 1], k) ? run + 1 : 1; best = Math.max(best, run); });
   return Math.max(best, weekStreak(s));
 }
 

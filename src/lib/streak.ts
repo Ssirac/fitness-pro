@@ -1,13 +1,18 @@
 import type { AppState } from "../types";
+import { addDays } from "./days";
+import { pausedDays } from "./pause";
 import { mondayOf, iso, weekDone } from "./progress";
 
-/** Weeks in a row with at least one completed exercise. An empty current week does not break the run yet. */
+/** True when the week starting on this Monday has at least one day of a marked pause. */
+export const pausedWeek = (off: Set<string>, monday: string) => [0, 1, 2, 3, 4, 5, 6].some(i => off.has(addDays(monday, i)));
+
+/** Weeks in a row with at least one completed exercise. An empty current week, or an empty week with a marked pause, does not break the run. */
 export function weekStreak(s: AppState, now = new Date()): number {
-  const d = mondayOf(now);
+  const d = mondayOf(now), off = pausedDays(s, now);
   let n = 0;
   for (let i = 0; i < 520; i++) {
     if (weekDone(s, iso(d)).length) n++;
-    else if (i > 0) break;
+    else if (i > 0 && !pausedWeek(off, iso(d))) break;
     d.setDate(d.getDate() - 7);
   }
   return n;

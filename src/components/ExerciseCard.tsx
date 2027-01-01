@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, CheckCheck, Info, Link2, Link2Off, NotebookPen, Play, Replace, RotateCcw, Target, TrendingDown, Trophy, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { DayPlan, Exercise, PlanItem } from "../types";
 import { useStore } from "../store";
@@ -7,11 +7,12 @@ import { getLog, ik, slot } from "../lib/progress";
 import ExerciseImage from "./ExerciseImage";
 import { youtubeOf } from "../data/youtube";
 import { useRest } from "../rest";
-import { bestWeight, lastPerformance } from "../lib/records";
+import { bestWeight, entries } from "../lib/records";
 import { isTimed } from "../lib/kind";
 import { doneSets, finishSets, setRows, suggest, updateSet } from "../lib/sets";
 import { goalOf, plateau } from "../lib/motivation";
 import { advise } from "../lib/advice";
+import { layoff } from "../lib/layoff";
 import { assisted, kg } from "../lib/load";
 import { logsBack, useUndo } from "../undo";
 import SetRows from "./SetRows";
@@ -29,15 +30,17 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
   const key = slot(day.id, ex.id, ik(item, index));
   const def = state.weights[ex.id];
   const skip = `${wk}|${key}`;
-  const last = lastPerformance(state, ex.id, skip), best = bestWeight(state, ex.id, skip);
+  const [last = null, prev] = entries(state, ex.id, skip), best = bestWeight(state, ex.id, skip);
   const isPR = log.done && !!log.weight && best > 0 && log.weight > best;
   const restSec = state.restBy[ex.id];
   const timed = isTimed(ex.group);
   const patch = (p: Partial<typeof log>) => dispatch({ t: "patchLog", wk, key, patch: p });
 
-  const tip = timed || log.done ? null : advise(ex, last, item.reps);
+  const lastAt = last?.at, prevAt = prev?.at;
+  const { away, back } = useMemo(() => ({ away: lastAt ? layoff(state, lastAt, Date.now()) : null, back: !!lastAt && !!prevAt && !!layoff(state, prevAt, lastAt) }), [state.logs, state.pauses, lastAt, prevAt]);
+  const tip = timed || log.done ? null : advise(ex, last, item.reps, { gym: state.prefs.gym, away, before: back ? prev.weight : null });
   const goal = timed ? null : goalOf(state, ex.id);
-  const stuck = !timed && !log.done && tip?.kind !== "up" ? plateau(state, ex.id) : null;
+  const stuck = !timed && !log.done && tip?.kind !== "up" && tip?.kind !== "back" ? plateau(state, ex.id) : null;
   const rows = setRows(log, item.sets), usual = log.weight ?? last?.weight ?? def ?? null;
   const usualReps = last?.reps ?? (/^\d+$/.test(item.reps) ? Number(item.reps) : null);
   const onSet = (i: number, change: Partial<SetEntry>) => {
@@ -96,7 +99,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
         {goal && goal.best > 0 && <p className="flex items-center gap-1.5 text-xs text-mut"><Target size={13} className="text-acc2" /> {goal.left ? <>Hədəf {goal.target} kq, <b className="text-tx">{goal.left} kq qalıb</b></> : <b className="text-emerald-400">Hədəfə çatdın: {goal.target} kq</b>}</p>}
         {stuck && <p className="flex gap-2 rounded-xl bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-400"><TrendingDown size={15} className="mt-px shrink-0" /><span>Son 3 məşq həftəsində artım yoxdur. Bu həftə {stuck.lighter} kq ilə yüngül işlə, gələn həftə yenidən {stuck.weight} kq-dan yuxarı cəhd et.</span></p>}
         {tip && !stuck && (
-          <div className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-semibold ${tip.kind === "up" ? "bg-emerald-500/15 text-emerald-400" : tip.kind === "down" ? "bg-amber-400/15 text-amber-400" : "bg-card2 text-tx"}`}>
+          <div className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-semibold ${tip.kind === "up" ? "bg-emerald-500/15 text-emerald-400" : tip.kind === "down" || tip.kind === "back" ? "bg-amber-400/15 text-amber-400" : "bg-card2 text-tx"}`}>
             <p>{tip.text}</p>
             {tipOpen && <button onClick={takeTip} aria-label={`${ex.name}: qalan setlərə ${kg(tip.weight)} yaz`} className="h-11 shrink-0 rounded-lg border border-current px-3 font-bold">{kg(tip.weight)} yaz</button>}
           </div>)}

@@ -1,13 +1,23 @@
-import type { AppState, BodyEntry, PlanItem, WorkoutId } from "../types";
+import type { AppState, BodyEntry, Gym, PlanItem, WorkoutId } from "../types";
 import { DEFAULT_SCHEDULE, WORKOUT_IDS } from "../data/program";
 
 export const DEFAULT: AppState = {
-  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, programs: {}, mainSS: {}, favs: [], notes: {}, goals: {}, swaps: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
+  logs: {}, weights: {}, custom: {}, restBy: {}, body: {}, templates: {}, programs: {}, mainSS: {}, favs: [], notes: {}, goals: {}, swaps: {}, pauses: {}, program: null, schedule: { ...DEFAULT_SCHEDULE },
   prefs: { name: "", theme: "dark", animate: true, restSeconds: 60, autoRest: true, restSound: true, keepAwake: true }
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v: unknown): number | undefined => (typeof v === "number" && isFinite(v) && v >= 0 && v < 10000 ? v : undefined);
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const sizes = (v: unknown, max: number, n: number): number[] => (Array.isArray(v) ? [...new Set(v.map(num).filter((x): x is number => !!x && x >= .25 && x <= max))].sort((a, b) => a - b).slice(0, n) : []);
+const step = (v: unknown) => { const n = num(v); return n && n >= .5 && n <= 50 ? n : undefined; };
+function cleanGym(o: Record<string, unknown>): Gym | undefined {
+  const plates = sizes(o.plates, 50, 15), bells = sizes(o.bells, 120, 100), stack = step(o.stack);
+  const steps = Object.fromEntries(Object.entries(isObj(o.steps) ? o.steps : {}).flatMap(([k, v]) => { const n = step(v); return n && k.length <= 40 ? [[k, n]] : []; }));
+  const g: Gym = { ...(plates.length ? { plates } : {}), ...(bells.length ? { bells } : {}), ...(stack ? { stack } : {}), ...(Object.keys(steps).length ? { steps } : {}) };
+  return Object.keys(g).length ? g : undefined;
+}
 
 function cleanItems(list: unknown[]): PlanItem[] {
   return list.filter(isObj).filter(i => typeof i.exId === "string" && typeof i.uid === "string")
@@ -58,6 +68,13 @@ export function normalize(o: unknown): AppState {
       const r: Record<string, string> = {};
       for (const [k, v] of Object.entries(m)) if (typeof v === "string" && v && v.length <= 40 && k.length <= 60) r[k] = v;
       if (Object.keys(r).length) s.swaps[wk] = r;
+    }
+  }
+  if (isObj(o.pauses)) {
+    for (const [d, p] of Object.entries(o.pauses)) {
+      if (!ISO.test(d) || !isObj(p)) continue;
+      const to = typeof p.to === "string" && ISO.test(p.to) && p.to >= d ? p.to : null;
+      s.pauses[d] = { why: p.why === "sick" || p.why === "trip" ? p.why : "other", to };
     }
   }
   if (isObj(o.custom)) {
@@ -121,6 +138,7 @@ export function normalize(o: unknown): AppState {
     if (p.goal === "muscle" || p.goal === "strength" || p.goal === "fat" || p.goal === "fit") s.prefs.goal = p.goal;
     if (p.level === 1 || p.level === 2 || p.level === 3) s.prefs.level = p.level;
     const g = num(p.weekGoal); if (g !== undefined && g >= 1 && g <= 7) s.prefs.weekGoal = Math.round(g);
+    const gym = isObj(p.gym) ? cleanGym(p.gym) : undefined; if (gym) s.prefs.gym = gym;
     const r = num(p.restSeconds); if (r !== undefined && r >= 5 && r <= 600) s.prefs.restSeconds = r;
   }
   return s;

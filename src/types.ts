@@ -35,7 +35,11 @@ export interface SetEntry { w: number | null; r: number | null; done: boolean; e
 export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; from?: number; /* when the first set was finished */ sets?: number; /* planned sets at the time it was done */ }
 export type Goal = "muscle" | "strength" | "fat" | "fit";
 export type Level = 1 | 2 | 3;
-export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; lastBackup?: number; intro?: boolean; /* the welcome guide was finished or skipped */ goal?: Goal; level?: Level; weekGoal?: number; /* workouts per week, when it differs from the program */ }
+export interface Prefs { name: string; theme: "dark" | "light"; animate: boolean; restSeconds: number; autoRest: boolean; restSound: boolean; keepAwake: boolean; lastBackup?: number; intro?: boolean; /* the welcome guide was finished or skipped */ goal?: Goal; level?: Level; weekGoal?: number; /* workouts per week, when it differs from the program */ gym?: Gym; }
+/** The weights the person's gym really has. What is missing here uses the usual sizes. */
+export interface Gym { plates?: number[]; /* plate sizes */ bells?: number[]; /* dumbbells, kg each */ stack?: number; /* machine step */ steps?: Record<string, number>; /* machine step of one exercise */ }
+/** Time off that must not break the streak. Without `to` it lasts until the next workout. */
+export interface Pause { why: "sick" | "trip" | "other"; to: string | null; }
 export interface BodyEntry { weight?: number; chest?: number; waist?: number; arm?: number; thigh?: number; }
 /** User-built weekly program: weekday ("0"–"6") -> day title. The exercises live in AppState.custom["c<weekday>"]. */
 export interface MyProgram { name: string; days: Record<string, string>; }
@@ -54,6 +58,7 @@ export interface AppState {
   goals: Record<string, number>;             // target weight per exercise
   swaps: Record<string, Record<string, string>>; // weekKey -> "day:item" -> exercise done instead, that week only
   program: MyProgram | null;                 // user-built program; replaces the default schedule while it has exercises
+  pauses: Record<string, Pause>;             // first day (ISO) -> time off
   prefs: Prefs;
 }
 export type Page = "dashboard" | "workout" | "builder" | "gallery" | "library" | "programs" | "progress" | "settings";

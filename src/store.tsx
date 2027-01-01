@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
-import type { AppState, BodyEntry, Log, MyProgram, PlanItem, Prefs, Program, Template } from "./types";
+import type { AppState, BodyEntry, Log, MyProgram, PlanItem, Prefs, Program, Template, Pause } from "./types";
 import { DEFAULT, normalize, tidy, toggleLink } from "./lib/state";
 import { isCustomId, syncProgram } from "./data/program";
 import type { WorkoutId } from "./types";
@@ -34,6 +34,7 @@ export type Action =
   | { t: "toggleFav"; exId: string }
   | { t: "setSchedule"; schedule: Record<string, WorkoutId> }
   | { t: "setProgram"; program: MyProgram | null }
+  | { t: "setPause"; from: string; pause: Pause | null }
   | { t: "setNote"; exId: string; text: string }
   | { t: "setGoal"; exId: string; v: number | null }
   | { t: "swap"; wk: string; key: string; exId: string | null }
@@ -101,6 +102,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case "setBody": { const b = { ...s.body }; if (a.entry === null) delete b[a.date]; else b[a.date] = a.entry; return { ...s, body: b }; }
     case "toggleFav": return { ...s, favs: s.favs.includes(a.exId) ? s.favs.filter(x => x !== a.exId) : [...s.favs, a.exId] };
     case "setSchedule": return Object.keys(a.schedule).length ? { ...s, schedule: a.schedule } : s; // keep at least one day
+    case "setPause": { const pauses = { ...s.pauses }; if (a.pause) pauses[a.from] = a.pause; else delete pauses[a.from]; return { ...s, pauses }; }
     case "setProgram": return { ...s, program: a.program };
     case "setNote": { const n = { ...s.notes }; if (a.text) n[a.exId] = a.text.slice(0, 300); else delete n[a.exId]; return { ...s, notes: n }; }
     case "setGoal": { const g = { ...s.goals }; if (a.v) g[a.exId] = a.v; else delete g[a.exId]; return { ...s, goals: g }; }

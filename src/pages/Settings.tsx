@@ -6,6 +6,9 @@ import InstallCard from "../components/InstallCard";
 import OfflineCard from "../components/OfflineCard";
 import StorageStatus from "../components/StorageStatus";
 import ScheduleEditor from "../components/ScheduleEditor";
+import GymCard from "../components/GymCard";
+import PauseCard from "../components/PauseCard";
+import NotifyToggle from "../components/NotifyToggle";
 import Reminders from "../components/Reminders";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
@@ -68,6 +71,10 @@ export default function Settings() {
 
       <Card title="Xatırlatma"><Reminders /></Card>
 
+      <Card title="Fasilə"><PauseCard /></Card>
+
+      <Card title="Zalımın çəkiləri"><GymCard /></Card>
+
       <Card title="Məşq zamanı">
         <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card2 px-4 py-3 text-sm">
           <span><span className="block font-semibold text-tx">Ekran sönməsin</span><span className="text-xs text-mut">"Məşq" səhifəsi açıq olanda (brauzer dəstəkləyirsə)</span></span>
@@ -87,6 +94,7 @@ export default function Settings() {
             <div><div className="font-semibold text-tx">Səs və vibrasiya</div><div className="text-xs text-mut">Sonda siqnal</div></div>
             <input type="checkbox" checked={p.restSound} onChange={e => dispatch({ t: "prefs", p: { restSound: e.target.checked } })} className="h-5 w-5 accent-acc" aria-label="Taymer səsi" /></div>
         </div>
+        <NotifyToggle />
       </Card>
 
       <Card title="Məşq çəkiləri (kq)">
@@ -135,7 +143,7 @@ export default function Settings() {
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.22 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.23 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

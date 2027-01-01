@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useStore } from "../store";
 import { oneRM, plates } from "../lib/calc";
 
 const field = "mt-1 w-full rounded-xl border border-line bg-card2 px-3 py-2.5 text-tx";
@@ -8,7 +9,7 @@ export default function Calculator() {
   const [w, setW] = useState("60"), [r, setR] = useState("8"), [bar, setBar] = useState(20);
   const weight = Math.min(num(w), 500), reps = Math.min(num(r), 30);
   const max = weight && reps ? oneRM(weight, reps) : 0;
-  const { side, rest } = plates(weight, bar);
+  const { side, rest } = plates(weight, bar, useStore().state.prefs.gym?.plates);
   return (
     <section className="rounded-2xl border border-line bg-card p-5" aria-label="Kalkulyator">
       <h2 className="mb-1 font-bold">Kalkulyator</h2>
