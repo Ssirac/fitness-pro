@@ -30,7 +30,8 @@ export interface DayPlan {
   items: PlanItem[];
 }
 
-export interface SetEntry { w: number | null; r: number | null; done: boolean; }
+export type Effort = 1 | 2 | 3; // easy, normal, hard
+export interface SetEntry { w: number | null; r: number | null; done: boolean; e?: Effort; /* how the set felt, when rated */ }
 export interface Log { detail?: SetEntry[]; done: boolean; weight: number | null; reps: number | null; at?: number; from?: number; /* when the first set was finished */ sets?: number; /* planned sets at the time it was done */ }
 export type Goal = "muscle" | "strength" | "fat" | "fit";
 export type Level = 1 | 2 | 3;

@@ -7,13 +7,14 @@ import { decodeProgram, newId, shareLink } from "../lib/share";
 import { same } from "../lib/merge";
 import { weekly } from "../lib/weekly";
 import { useStore } from "../store";
+import { useUndo } from "../undo";
 import ProgramEditor from "../components/ProgramEditor";
 import ReadyCard from "../components/ReadyCard";
 
 const btn = "flex items-center gap-2 rounded-xl border border-line bg-card2 px-3 py-2 text-xs font-semibold hover:border-acc disabled:opacity-40";
 
 export default function Programs({ onStart, onOpenDay }: { onStart: () => void; onOpenDay: (id: string) => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), undo = useUndo();
   const [editing, setEditing] = useState<Program | null>(null);
   const [pending, setPending] = useState(""); // key of a button waiting for a second tap
   const [msg, setMsg] = useState("");
@@ -65,7 +66,7 @@ export default function Programs({ onStart, onOpenDay }: { onStart: () => void; 
         {own ? (
           <>
             <button className={btn} onClick={() => setEditing(p)}><Pencil size={14} /> Düzəliş et</button>
-            <button className={`${btn} text-red-400`} onClick={() => { if (pending !== p.id) { setPending(p.id); return; } dispatch({ t: "deleteProgram", id: p.id }); }}><Trash2 size={14} /> {pending === p.id ? "Əminsən?" : "Sil"}</button>
+            <button className={`${btn} text-red-400`} onClick={() => { if (pending !== p.id) { setPending(p.id); return; } dispatch({ t: "deleteProgram", id: p.id }); setPending(""); undo(`${p.name} silindi`, () => dispatch({ t: "saveProgram", program: p })); }}><Trash2 size={14} /> {pending === p.id ? "Əminsən?" : "Sil"}</button>
           </>
         ) : <button className={btn} onClick={() => { save(copyOf(p)); setMsg("Surəti proqramlarına əlavə edildi, onu dəyişə bilərsən."); }}><Copy size={14} /> Surətini çıxar</button>}
       </div>

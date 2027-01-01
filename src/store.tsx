@@ -11,7 +11,7 @@ function load(): AppState {
   catch { return structuredClone(DEFAULT); }
 }
 
-type Action =
+export type Action =
   | { t: "patchLog"; wk: string; key: string; patch: Partial<Log> }
   | { t: "setWeight"; exId: string; v: number | null }
   | { t: "prefs"; p: Partial<Prefs> }
@@ -19,6 +19,8 @@ type Action =
   | { t: "addItem"; dayId: string; item: PlanItem }
   | { t: "removeItem"; dayId: string; uid: string }
   | { t: "moveItem"; dayId: string; uid: string; dir: -1 | 1 }
+  | { t: "restoreItems"; dayId: string; items: PlanItem[]; after: string[] }
+  | { t: "restoreLogs"; wk: string; logs: Record<string, Log | undefined> }
   | { t: "linkNext"; dayId: string; uid: string }
   | { t: "linkMain"; dayId: string; index: number; count: number }
   | { t: "setItems"; dayId: string; items: PlanItem[] }
@@ -56,6 +58,15 @@ export function reducer(s: AppState, a: Action): AppState {
     case "addItem": return { ...s, custom: { ...s.custom, [a.dayId]: [...(s.custom[a.dayId] ?? []), a.item] } };
     case "removeItem": return { ...s, custom: { ...s.custom, [a.dayId]: tidy((s.custom[a.dayId] ?? []).filter(i => i.uid !== a.uid)) } };
     case "setItems": return { ...s, custom: { ...s.custom, [a.dayId]: tidy(a.items) } };
+    case "restoreItems": { // undo: the old list comes back, exercises added since (not in `after`) stay
+      const added = (s.custom[a.dayId] ?? []).filter(i => !a.after.includes(i.uid!) && !a.items.some(o => o.uid === i.uid));
+      return { ...s, custom: { ...s.custom, [a.dayId]: tidy([...a.items, ...added]) } };
+    }
+    case "restoreLogs": {
+      const week = { ...(s.logs[a.wk] ?? {}) };
+      for (const [k, l] of Object.entries(a.logs)) if (l) week[k] = l; else delete week[k];
+      return { ...s, logs: { ...s.logs, [a.wk]: week } };
+    }
     case "saveTemplate": return { ...s, templates: { ...s.templates, [a.tpl.id]: a.tpl } };
     case "deleteTemplate": { const t = { ...s.templates }; delete t[a.id]; return { ...s, templates: t }; }
     case "saveProgram": return { ...s, programs: { ...s.programs, [a.program.id]: a.program } };

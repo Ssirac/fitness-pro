@@ -2,6 +2,7 @@ import type { AppState } from "../types";
 import { EX_MAP } from "../data/exercises";
 import { allDone, trainingDays } from "./motivation";
 import { iso } from "./progress";
+import { assisted } from "./load";
 import { entries } from "./records";
 import { spanMinutes } from "./session";
 import { logVolume } from "./sets";
@@ -19,7 +20,7 @@ export function monthReport(s: AppState, y: number, m: number): MonthReport {
     const k = `${l.session}@${iso(l.date)}`; sessions.set(k, [...(sessions.get(k) ?? []), l]);
     const g = EX_MAP[l.exId]?.group; if (g) muscles.set(g, (muscles.get(g) ?? 0) + l.sets);
   });
-  const records = [...new Set(list.filter(l => l.weight).map(l => l.exId))].flatMap(exId => {
+  const records = [...new Set(list.filter(l => l.weight && !assisted(l.exId)).map(l => l.exId))].flatMap(exId => {
     const e = entries(s, exId), old = e.filter(x => x.at < new Date(y, m, 1).getTime()).reduce((b, x) => Math.max(b, x.weight), 0);
     const now = e.filter(x => inMonth(new Date(x.at), y, m)).reduce((b, x) => Math.max(b, x.weight), 0);
     return old && now > old && EX_MAP[exId] ? [{ exId, weight: now, before: old }] : [];

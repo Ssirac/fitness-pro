@@ -9,8 +9,11 @@ import { youtubeOf } from "../data/youtube";
 import { useRest } from "../rest";
 import { bestWeight, lastPerformance } from "../lib/records";
 import { isTimed } from "../lib/kind";
-import { doneSets, finishSets, setRows, topReps, updateSet } from "../lib/sets";
+import { doneSets, finishSets, setRows, suggest, updateSet } from "../lib/sets";
 import { goalOf, plateau } from "../lib/motivation";
+import { advise } from "../lib/advice";
+import { assisted, kg } from "../lib/load";
+import { logsBack, useUndo } from "../undo";
 import SetRows from "./SetRows";
 import Tick from "./Tick";
 import type { SetEntry } from "../types";
@@ -19,7 +22,7 @@ interface Props { ex: Exercise; item: PlanItem; day: DayPlan; index: number; wk:
 
 export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemove, onMove, ssLabel, canLink, linked, onLink, restOnDone = true, onSwap, swappedFrom, onUnswap }: Props) {
   const { state, dispatch } = useStore();
-  const rest = useRest();
+  const rest = useRest(), undo = useUndo();
   const [showNote, setShowNote] = useState(false);
   const note = state.notes[ex.id] ?? "";
   const log = getLog(state, wk, day.id, ex.id, ik(item, index));
@@ -32,10 +35,9 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
   const timed = isTimed(ex.group);
   const patch = (p: Partial<typeof log>) => dispatch({ t: "patchLog", wk, key, patch: p });
 
-  const top = topReps(item.reps);
-  const stepUp = !timed && !!last && !!top && (last.minReps ?? 0) >= top;
+  const tip = timed || log.done ? null : advise(ex, last, item.reps);
   const goal = timed ? null : goalOf(state, ex.id);
-  const stuck = !timed && !log.done && !stepUp ? plateau(state, ex.id) : null;
+  const stuck = !timed && !log.done && tip?.kind !== "up" ? plateau(state, ex.id) : null;
   const rows = setRows(log, item.sets), usual = log.weight ?? last?.weight ?? def ?? null;
   const usualReps = last?.reps ?? (/^\d+$/.test(item.reps) ? Number(item.reps) : null);
   const onSet = (i: number, change: Partial<SetEntry>) => {
@@ -46,7 +48,12 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
     if (change.done && state.prefs.autoRest && restOnDone) rest.start(restSec);
   };
 
+  // puts the advised weight into every set that is still open
+  const takeTip = () => patch({ detail: rows.map(r => (r.done ? r : { ...r, w: tip!.weight })) });
+  const tipOpen = !!tip && tip.weight > 0 && rows.some((_, i) => !rows[i].done && suggest(rows, i, last?.sets, usual, usualReps).w !== tip.weight);
+
   const toggle = () => {
+    if (log.done) undo(`${ex.name}: işarə silindi`, () => dispatch(logsBack(state, wk, [key])));
     if (log.done) return patch({ done: false, ...(timed ? {} : { detail: rows.map(x => ({ ...x, done: false })) }) });
     if (timed) patch({ done: true, at: Date.now(), sets: item.sets });
     else {
@@ -67,7 +74,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
           {ssLabel && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-black">Superset {ssLabel}</span>}
           {youtubeOf(ex.id) && <span className="flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white"><Play size={11} fill="currentColor" /> Video</span>}
         </span>
-        <span className="absolute left-3 top-3 grid h-7 min-w-7 place-items-center rounded-full bg-black/70 px-2 text-xs font-bold text-acc2">{index + 1}</span>
+        <span className="absolute left-3 top-3 grid h-7 min-w-7 place-items-center rounded-full bg-black/70 px-2 text-xs font-bold text-white">{index + 1}</span>
         <span className="absolute right-3 top-3 rounded-full btn-grad px-3 py-1 text-xs font-bold">{item.sets} × {item.reps}</span>
         <span className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white opacity-90"><Info size={16} /></span>
         <AnimatePresence initial={false}>{log.done && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-acc/25"><motion.span initial={{ scale: .4 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 18 }} className="grid h-14 w-14 place-items-center rounded-full btn-grad"><Tick on size={30} /></motion.span></motion.span>}</AnimatePresence>
@@ -88,7 +95,12 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
         </div>}
         {goal && goal.best > 0 && <p className="flex items-center gap-1.5 text-xs text-mut"><Target size={13} className="text-acc2" /> {goal.left ? <>Hədəf {goal.target} kq, <b className="text-tx">{goal.left} kq qalıb</b></> : <b className="text-emerald-400">Hədəfə çatdın: {goal.target} kq</b>}</p>}
         {stuck && <p className="flex gap-2 rounded-xl bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-400"><TrendingDown size={15} className="mt-px shrink-0" /><span>Son 3 məşq həftəsində artım yoxdur. Bu həftə {stuck.lighter} kq ilə yüngül işlə, gələn həftə yenidən {stuck.weight} kq-dan yuxarı cəhd et.</span></p>}
-        {stepUp && <p className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-400">Keçən dəfə hədəfin yuxarı həddinə çatdın — texnika düzgündürsə {last!.weight + 2.5} kq sına.</p>}
+        {tip && !stuck && (
+          <div className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-semibold ${tip.kind === "up" ? "bg-emerald-500/15 text-emerald-400" : tip.kind === "down" ? "bg-amber-400/15 text-amber-400" : "bg-card2 text-tx"}`}>
+            <p>{tip.text}</p>
+            {tipOpen && <button onClick={takeTip} aria-label={`${ex.name}: qalan setlərə ${kg(tip.weight)} yaz`} className="h-11 shrink-0 rounded-lg border border-current px-3 font-bold">{kg(tip.weight)} yaz</button>}
+          </div>)}
+        {assisted(ex.id) && <p className="text-xs text-mut">Burada çəki köməkçi yükdür: azaldıqca hərəkət çətinləşir.</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-1.5 text-[11px] text-mut">İstirahət
             <select value={restSec ?? ""} onChange={e => dispatch({ t: "setRest", exId: ex.id, sec: e.target.value ? +e.target.value : null })} aria-label={`${ex.name} istirahət müddəti`}
@@ -109,7 +121,7 @@ export default function ExerciseCard({ ex, item, day, index, wk, onOpen, onRemov
             <button onClick={toggle} role="checkbox" aria-checked={log.done} aria-label={`${ex.name} tamamlandı kimi işarələ`}
               className={`grid h-11 w-11 place-items-center rounded-xl border transition ${log.done ? "btn-grad border-transparent" : "border-line bg-card2 text-mut hover:border-acc"}`}><Tick on={log.done} /></button>
           </div>
-        ) : <SetRows rows={rows} last={last?.sets} weight={usual} reps={usualReps} unit={/san/.test(item.reps) || ex.id === "plank" ? "Saniyə" : "Təkrar"} target={item.reps.replace(/ ?san/, "")} name={ex.name} onSet={onSet} />}
+        ) : <SetRows ex={ex} rows={rows} last={last?.sets} weight={usual} reps={usualReps} unit={/san/.test(item.reps) || ex.id === "plank" ? "Saniyə" : "Təkrar"} target={item.reps.replace(/ ?san/, "")} onSet={onSet} />}
         <div className="flex gap-2">
           {!timed && <button onClick={toggle} className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${log.done ? "border-line bg-card2 text-mut hover:text-tx" : "border-acc/50 bg-acc/10 text-acc2 hover:bg-acc/25"}`}>
             {log.done ? <><RotateCcw size={14} /> İşarəni sil</> : <><CheckCheck size={15} /> Hamısı tamamlandı</>}</button>}

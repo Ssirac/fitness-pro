@@ -12,6 +12,7 @@ import Bar from "../components/Bar";
 import WorkoutTimer from "../components/WorkoutTimer";
 import { doneSets } from "../lib/sets";
 import type { PlanItem } from "../types";
+import { itemsBack, logsBack, useRemoveItem, useUndo } from "../undo";
 import { sessionSummary } from "../lib/session";
 import { useWakeLock } from "../lib/wake";
 import { PRESETS } from "../data/presets";
@@ -22,7 +23,7 @@ const reId = (items: PlanItem[]): PlanItem[] => { const m = new Map<string, stri
 interface Props { dayId: string; onDay: (id: string) => void; onOpenEx: (id: string) => void; }
 
 export default function Workout({ dayId, onDay, onOpenEx }: Props) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), undo = useUndo(), removeItem = useRemoveItem();
   const wk = weekKey(), TABS = [...PROGRAM, EXTRA_DAY], plan = TABS.find(d => d.id === dayId) ?? currentDay().day, day = dayIn(state, wk, plan), st = dayStats(state, wk, plan);
   const sections: { title: string; section: "main" | "abs" }[] = [{ title: "Əsas məşq", section: "main" }, { title: "Qarın", section: "abs" }];
   const isExtra = day.id === EXTRA_DAY.id, ownItems = day.base === "extra"; // user-built days keep their items (with uid) in state.custom like the extra workout
@@ -41,11 +42,16 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
   tags.forEach(t => { if (t && !letters.has(t)) letters.set(t, String.fromCharCode(65 + letters.size)); });
   const tpls = Object.values(state.templates);
   const saveTpl = () => { const name = tplName.trim(); if (!name || !day.items.length) return; dispatch({ t: "saveTemplate", tpl: { id: newUid(), name: name.slice(0, 40), items: day.items.map(i => ({ ...i })) } }); setTplName(""); };
-  const clearDay = () => day.items.forEach((it, i) => dispatch({ t: "patchLog", wk, key: slot(day.id, it.exId, ik(it, i)), patch: { done: false, detail: undefined } }));
+  const clearDay = () => {
+    const keys = day.items.map((it, i) => slot(day.id, it.exId, ik(it, i))), back = logsBack(state, wk, keys);
+    keys.forEach(key => dispatch({ t: "patchLog", wk, key, patch: { done: false, detail: undefined } }));
+    undo("Bu günün işarələri silindi", () => dispatch(back));
+  };
+  const replaceItems = (items: PlanItem[], text: string) => { const back = itemsBack(state, day.id, items); dispatch({ t: "setItems", dayId: day.id, items }); undo(text, () => dispatch(back)); };
 
   const card = (i: number) => {
     const it = day.items[i], orig = plan.items[i].exId;
-    return <ExerciseCard key={`${day.id}-${it.uid ?? i}-${it.exId}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => dispatch({ t: "removeItem", dayId: day.id, uid: it.uid! }) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
+    return <ExerciseCard key={`${day.id}-${it.uid ?? i}-${it.exId}`} ex={EX_MAP[it.exId]} item={it} day={day} index={i} wk={wk} onOpen={onOpenEx} onRemove={it.uid ? () => removeItem(day.id, it.uid!, EX_MAP[it.exId].name) : undefined} onMove={it.uid ? dir => dispatch({ t: "moveItem", dayId: day.id, uid: it.uid!, dir }) : undefined}
                 onSwap={() => setSwapping(i)} swappedFrom={orig !== it.exId ? EX_MAP[orig].name : undefined} onUnswap={isDone(i) ? undefined : () => dispatch({ t: "swap", wk, key: `${day.id}:${ik(it, i)}`, exId: null })}
                 ssLabel={tags[i] ? letters.get(tags[i]!) : undefined} canLink={i < day.items.length - 1 && day.items[i + 1].section === it.section} linked={!!tags[i] && tags[i + 1] === tags[i]}
                 onLink={() => dispatch(ownItems ? { t: "linkNext", dayId: day.id, uid: it.uid! } : { t: "linkMain", dayId: day.base, index: i, count: day.items.length })}
@@ -99,7 +105,7 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
           <div className="flex flex-wrap gap-2">
             <input value={tplName} maxLength={40} onChange={e => setTplName(e.target.value)} onKeyDown={e => e.key === "Enter" && saveTpl()} placeholder="Şablon adı (məs. Qol günü)" aria-label="Şablon adı" className="min-w-0 flex-1 rounded-xl border border-line bg-card2 px-3 py-2.5 text-sm text-tx" />
             <button onClick={saveTpl} disabled={!tplName.trim() || !day.items.length} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold disabled:opacity-40"><Save size={16} /> Saxla</button>
-            <button onClick={() => dispatch({ t: "setItems", dayId: day.id, items: [] })} disabled={!day.items.length} className="flex items-center gap-2 rounded-xl border border-line bg-card2 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"><Trash2 size={16} /> Siyahını təmizlə</button>
+            <button onClick={() => replaceItems([], "Siyahı təmizləndi")} disabled={!day.items.length} className="flex items-center gap-2 rounded-xl border border-line bg-card2 px-4 py-2.5 text-sm font-semibold disabled:opacity-40"><Trash2 size={16} /> Siyahını təmizlə</button>
           </div>
           <div>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-mut">Hazır proqramlar</h3>
@@ -114,8 +120,8 @@ export default function Workout({ dayId, onDay, onOpenEx }: Props) {
                   <div><span className="font-semibold">{t.name}</span><span className="ml-2 text-xs text-mut">{t.items.length} hərəkət</span></div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => dispatch({ t: "setItems", dayId: day.id, items: [...day.items, ...reId(t.items)] })} className="rounded-lg border border-line bg-card2 px-3 py-1.5 text-xs font-semibold hover:border-acc">Əlavə et</button>
-                    <button onClick={() => dispatch({ t: "setItems", dayId: day.id, items: reId(t.items) })} className="rounded-lg border border-acc/50 bg-acc/10 px-3 py-1.5 text-xs font-semibold text-acc2">Əvəz et</button>
-                    <button onClick={() => dispatch({ t: "deleteTemplate", id: t.id })} aria-label={`${t.name} şablonunu sil`} className="text-mut hover:text-red-400"><Trash2 size={15} /></button>
+                    <button onClick={() => replaceItems(reId(t.items), `${t.name} yükləndi`)} className="rounded-lg border border-acc/50 bg-acc/10 px-3 py-1.5 text-xs font-semibold text-acc2">Əvəz et</button>
+                    <button onClick={() => { dispatch({ t: "deleteTemplate", id: t.id }); undo(`${t.name} şablonu silindi`, () => dispatch({ t: "saveTemplate", tpl: t })); }} aria-label={`${t.name} şablonunu sil`} className="text-mut hover:text-red-400"><Trash2 size={15} /></button>
                   </div>
                 </li>))}
             </ul>

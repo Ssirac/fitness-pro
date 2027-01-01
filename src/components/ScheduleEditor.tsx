@@ -1,12 +1,13 @@
 import { BASE, WEEKDAYS, WORKOUT_IDS, customActive } from "../data/program";
 import { useStore } from "../store";
+import { useUndo } from "../undo";
 import type { WorkoutId } from "../types";
 
 /** Weekdays that give rest between sessions for each weekly frequency. */
 const FREQUENCY: Record<number, number[]> = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export default function ScheduleEditor() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), undo = useUndo();
   const count = Object.keys(state.schedule).length;
   const apply = (n: number) => dispatch({ t: "setSchedule", schedule: Object.fromEntries(FREQUENCY[n].map((d, i) => [String(d), WORKOUT_IDS[i % WORKOUT_IDS.length]])) });
   const pick = (day: number, v: string) => {
@@ -17,7 +18,7 @@ export default function ScheduleEditor() {
   if (customActive()) return (
     <div className="space-y-3 text-sm">
       <p className="text-mut">Hazırda öz yaratdığın proqram aktivdir. Günləri və hərəkətləri "Proqram yarat" bölməsində dəyiş.</p>
-      <button onClick={() => dispatch({ t: "setProgram", program: null })} className="rounded-xl border border-line bg-card2 px-4 py-2.5 font-semibold hover:border-acc">Standart proqrama qayıt</button>
+      <button onClick={() => { const program = state.program; dispatch({ t: "setProgram", program: null }); undo("Standart proqrama keçdin", () => dispatch({ t: "setProgram", program })); }} className="rounded-xl border border-line bg-card2 px-4 py-2.5 font-semibold hover:border-acc">Standart proqrama qayıt</button>
     </div>
   );
   return (

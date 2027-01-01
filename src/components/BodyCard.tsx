@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Line, LineChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Trash2 } from "lucide-react";
 import { useStore } from "../store";
+import { useUndo } from "../undo";
 import { iso } from "../lib/progress";
 import type { BodyEntry } from "../types";
 
@@ -13,7 +14,7 @@ const tip = { contentStyle: { background: "var(--card2)", border: "1px solid var
 const parse = (v: string): number | undefined => { const n = parseFloat(v.replace(",", ".")); return v.trim() === "" || isNaN(n) || n <= 0 || n > 999 ? undefined : n; };
 
 export default function BodyCard() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), undo = useUndo();
   const [date, setDate] = useState(iso(new Date()));
   const cur = state.body[date] ?? {};
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -54,7 +55,7 @@ export default function BodyCard() {
             <li key={d} className="flex items-center justify-between gap-3 py-2">
               <button onClick={() => pick(d)} className="text-left"><span className="font-semibold">{d}</span>
                 <span className="ml-2 text-xs text-mut">{FIELDS.filter(f => state.body[d][f.k] !== undefined).map(f => `${f.label} ${state.body[d][f.k]}${f.unit}`).join(" · ")}</span></button>
-              <button onClick={() => dispatch({ t: "setBody", date: d, entry: null })} aria-label={`${d} qeydini sil`} className="text-mut hover:text-red-400"><Trash2 size={15} /></button>
+              <button onClick={() => { const entry = state.body[d]; dispatch({ t: "setBody", date: d, entry: null }); undo("Ölçü silindi", () => dispatch({ t: "setBody", date: d, entry })); }} aria-label={`${d} qeydini sil`} className="text-mut hover:text-red-400"><Trash2 size={15} /></button>
             </li>))}
         </ul>
       )}

@@ -5,6 +5,7 @@ import CloudSync from "./components/CloudSync";
 import UpdateBanner from "./components/UpdateBanner";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { StoreProvider } from "./store";
+import { UndoProvider } from "./undo";
 import { RestProvider } from "./rest";
 import "./index.css";
 import { watchInstall } from "./lib/install";
@@ -14,7 +15,7 @@ void keepStorage();
 watchInstall();
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><ErrorBoundary><StoreProvider><RestProvider><UpdateBanner /><CloudSync /><App /></RestProvider></StoreProvider></ErrorBoundary></StrictMode>
+  <StrictMode><ErrorBoundary><StoreProvider><RestProvider><UndoProvider><UpdateBanner /><CloudSync /><App /></UndoProvider></RestProvider></StoreProvider></ErrorBoundary></StrictMode>
 );
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

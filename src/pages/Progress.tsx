@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BASE, EXTRA_DAY } from "../data/program";
@@ -9,17 +10,20 @@ import Badges from "../components/Badges";
 import Coach from "../components/Coach";
 import MonthReport from "../components/MonthReport";
 import BodyCard from "../components/BodyCard";
+import SessionSheet from "../components/SessionSheet";
+import PhotoCard from "../components/PhotoCard";
 import Records from "../components/Records";
 import Calculator from "../components/Calculator";
 import { setsByMuscle } from "../lib/session";
 import { weekBest } from "../lib/records";
-import { dayStats, history, iso, planForWeekdayIdx, recentWeeks, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { dayStats, history, iso, planForWeekdayIdx, recentWeeks, weekKey, weekStats, weekVolume, type HistoryEntry } from "../lib/progress";
 
 const tip = { contentStyle: { background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12 } };
 
 export default function Progress({ onOpenEx }: { onOpenEx: (id: string) => void }) {
   const { state } = useStore();
   const weeks = recentWeeks(8);
+  const [past, setPast] = useState<HistoryEntry | null>(null), closePast = useCallback(() => setPast(null), []);
   const [exId, setExId] = useState("bench");
   const [cursor, setCursor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
 
@@ -50,6 +54,8 @@ export default function Progress({ onOpenEx }: { onOpenEx: (id: string) => void 
       <Badges />
 
       <BodyCard />
+
+      <PhotoCard />
 
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="mb-1 font-bold">Bu həftə əzələlər üzrə set</h2>
@@ -113,9 +119,10 @@ export default function Progress({ onOpenEx }: { onOpenEx: (id: string) => void 
               const st = plan ? dayStats(state, weekKey(date), plan) : null;
               const done = hist.filter(h => iso(h.date) === iso(date));
               const full = done.some(h => h.day !== EXTRA_DAY && h.stats.pct === 100), part = done.length > 0 && !full, extra = done.some(h => h.day === EXTRA_DAY);
+              const Cell = done.length ? "button" : "div";
               return (
-                <div key={i} title={(plan ? `${plan.focus}${st ? ` — ${st.done}/${st.total}` : ""}` : "İstirahət günü") + (extra ? " · əlavə məşq edilib" : "")}
-                  className={`grid aspect-square place-items-center rounded-lg border text-sm ${full ? "btn-grad border-transparent font-bold" : part ? "border-acc bg-acc/20" : plan ? "border-acc/40 text-tx" : "border-transparent text-mut"} ${iso(date) === todayIso ? "ring-2 ring-acc2" : ""}`}>{d}</div>
+                <Cell key={i} {...(done.length ? { onClick: () => setPast(done.find(h => h.day !== EXTRA_DAY) ?? done[0]), "aria-label": `${fmtDate(date)}: məşqi aç` } : {})} title={(plan ? `${plan.focus}${st ? ` — ${st.done}/${st.total}` : ""}` : "İstirahət günü") + (extra ? " · əlavə məşq edilib" : "")}
+                  className={`grid aspect-square place-items-center rounded-lg border text-sm ${full ? "btn-grad border-transparent font-bold" : part ? "border-acc bg-acc/20" : plan ? "border-acc/40 text-tx" : "border-transparent text-mut"} ${iso(date) === todayIso ? "ring-2 ring-acc2" : ""}`}>{d}</Cell>
               );
             })}
           </div>
@@ -127,19 +134,21 @@ export default function Progress({ onOpenEx }: { onOpenEx: (id: string) => void 
         </section>
 
         <section className="rounded-2xl border border-line bg-card p-5">
-          <h2 className="mb-3 font-bold">Məşq tarixçəsi</h2>
+          <h2 className="font-bold">Məşq tarixçəsi</h2>
+          <p className="mb-2 text-xs text-mut">Məşqə toxun: bütün setlər açılır, səhvi düzəldə bilərsən.</p>
           {hist.length === 0 ? <p className="text-sm text-mut">Bitirdiyin məşqlər burada görünəcək.</p> : (
             <ul className="max-h-96 divide-y divide-line overflow-y-auto pr-1">
               {hist.map(h => (
-                <li key={iso(h.date) + h.day.id} className="flex items-center justify-between py-3 text-sm">
-                  <div><div className="font-semibold">{h.day.label} · {h.day.focus}</div><div className="text-xs text-mut">{fmtDate(h.date, true)}</div></div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.day === EXTRA_DAY ? `${h.stats.done} hərəkət` : `${h.stats.pct}%`}</span>
-                </li>
+                <li key={iso(h.date) + h.day.id}><button onClick={() => setPast(h)} className="group flex w-full items-center justify-between gap-3 py-3 text-left text-sm">
+                  <div className="min-w-0 group-hover:text-acc2"><div className="font-semibold">{h.day.label} · {h.day.focus}</div><div className="text-xs text-mut">{fmtDate(h.date, true)}</div></div>
+                  <span className="flex shrink-0 items-center gap-1"><span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.day === EXTRA_DAY ? `${h.stats.done} hərəkət` : `${h.stats.pct}%`}</span><ChevronRight size={16} className="text-mut" /></span>
+                </button></li>
               ))}
             </ul>
           )}
         </section>
       </div>
+      <AnimatePresence>{past && <SessionSheet entry={past} onClose={closePast} onOpenEx={onOpenEx} />}</AnimatePresence>
     </div>
   );
 }

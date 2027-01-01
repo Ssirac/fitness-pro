@@ -1,6 +1,7 @@
 import { Trophy } from "lucide-react";
 import { useStore } from "../store";
 import { entries, type Perf } from "../lib/records";
+import { assisted } from "../lib/load";
 import { EX_MAP } from "../data/exercises";
 import { fmtDate } from "../lib/date";
 
@@ -10,7 +11,7 @@ export default function Records() {
   const ids = new Set(Object.values(state.logs).flatMap(w => Object.keys(w).map(k => k.split(":")[2])));
   const rows = [...ids].flatMap(id => {
     const best = entries(state, id).reduce<Perf | null>((m, p) => (!m || p.weight > m.weight ? p : m), null);
-    return best && EX_MAP[id] ? [{ id, best }] : [];
+    return best && EX_MAP[id] && !assisted(id) ? [{ id, best }] : [];
   }).sort((a, b) => b.best.at - a.best.at);
   return (
     <section className="rounded-2xl border border-line bg-card p-5">

@@ -1,6 +1,7 @@
 import type { AppState } from "../types";
 import { BASE, EXTRA_ID, isCustomId, PROGRAM } from "../data/program";
 import { oneRM } from "./calc";
+import { assisted } from "./load";
 import { bestWeight, entries, type Perf } from "./records";
 import { completedDays, dateOf, iso, weekDone, weekKey, weekVolume, type DoneSet } from "./progress";
 import { weekStreak } from "./streak";
@@ -54,6 +55,7 @@ export const weekTarget = (s: AppState): number => s.prefs.weekGoal ?? PROGRAM.l
 export function weekTop(s: AppState, wk: string): { exId: string; weight: number; reps: number } | null {
   let best: { exId: string; weight: number; reps: number } | null = null, top = 0;
   for (const l of weekDone(s, wk)) {
+    if (assisted(l.exId)) continue;
     const sets = (l.detail ?? []).filter(x => x.done && x.w).map(x => ({ w: x.w!, r: x.r ?? 1 }));
     for (const x of sets.length ? sets : l.weight ? [{ w: l.weight, r: l.reps ?? 1 }] : []) {
       const e = oneRM(x.w, Math.min(x.r, 30));
@@ -66,7 +68,7 @@ export function weekTop(s: AppState, wk: string): { exId: string; weight: number
 /** How many times a personal best was beaten (the first result of an exercise is the baseline, not a record). */
 export function recordCount(s: AppState): number {
   let n = 0;
-  for (const id of new Set(allDone(s).filter(l => l.weight).map(l => l.exId))) {
+  for (const id of new Set(allDone(s).filter(l => l.weight && !assisted(l.exId)).map(l => l.exId))) {
     let best = 0;
     for (const p of [...entries(s, id)].reverse()) { if (best && p.weight > best) n++; best = Math.max(best, p.weight); }
   }
@@ -113,6 +115,7 @@ export interface Plateau { exId: string; weeks: number; weight: number; lighter:
 
 /** No progress in weight or reps over the last three trained weeks, compared with everything before them. */
 export function plateau(s: AppState, exId: string, now = new Date()): Plateau | null {
+  if (assisted(exId)) return null;
   const by = new Map<string, { e: number; w: number }>();
   for (const p of entries(s, exId)) { const e = strength(p), c = by.get(p.wk); if (!c || e > c.e) by.set(p.wk, { e, w: p.weight }); }
   const wks = [...by.keys()].sort();

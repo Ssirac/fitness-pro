@@ -8,6 +8,7 @@ import type { Exercise } from "../types";
 import { defaultReps, EQUIPMENT, equipmentOf } from "../lib/kind";
 import { finder } from "../lib/search";
 import { useStore } from "../store";
+import { useRemoveItem } from "../undo";
 import ExerciseImage from "../components/ExerciseImage";
 import VideoBadge from "../components/VideoBadge";
 import { youtubeOf } from "../data/youtube";
@@ -48,7 +49,7 @@ function AddSheet({ ex, onClose, onAdded }: { ex: Exercise; onClose: () => void;
 }
 
 export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), removeItem = useRemoveItem();
   const [eq, setEq] = useState(""), [onlyFav, setOnlyFav] = useState(false), [onlyVideo, setOnlyVideo] = useState(false);
   const [q, setQ] = useState(""), [g, setG] = useState("Hamısı");
   const PAGE = g === "Hamısı" ? 8 : 20; // fewer cards per section in the overview keeps the page light
@@ -106,7 +107,7 @@ export default function Library({ onOpenEx }: { onOpenEx: (id: string) => void }
                     {it ? (
                       <div className="flex items-center justify-between rounded-xl bg-acc/15 px-3 py-2 text-sm font-semibold text-acc2">
                         <span className="flex items-center gap-1.5"><Check size={15} /> Əlavə məşqdə · {it.sets} × {it.reps}</span>
-                        <button onClick={() => dispatch({ t: "removeItem", dayId: EXTRA_ID, uid: it.uid! })} aria-label={`${e.name} hərəkətini əlavə məşqdən çıxar`} className="grid h-6 w-6 place-items-center rounded-full hover:bg-black/30"><X size={14} /></button>
+                        <button onClick={() => removeItem(EXTRA_ID, it.uid!, e.name)} aria-label={`${e.name} hərəkətini əlavə məşqdən çıxar`} className="grid h-6 w-6 place-items-center rounded-full hover:bg-black/30"><X size={14} /></button>
                       </div>
                     ) : (
                       <button onClick={() => setAdding(e)} className="flex w-full items-center justify-center gap-2 rounded-xl border border-acc/50 bg-acc/10 py-2.5 text-sm font-bold text-acc2 transition hover:bg-acc/25"><Plus size={16} /> Əlavə məşqə əlavə et</button>

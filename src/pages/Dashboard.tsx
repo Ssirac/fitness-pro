@@ -3,14 +3,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { downloadBackup } from "../lib/backup";
 import { needsBackup } from "../lib/streak";
 import ScheduleEditor from "../components/ScheduleEditor";
-import { Bell, CalendarCheck, Clock, Flame, Play, Trophy, Weight, Zap } from "lucide-react";
+import { Bell, CalendarCheck, ChevronRight, Clock, Flame, Play, Trophy, Weight, Zap } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { customActive, EXTRA_DAY } from "../data/program";
 import { READY } from "../data/ready";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
 import { fmtDate } from "../lib/date";
-import { currentDay, dayIn, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, weekKey, weekStats, weekVolume } from "../lib/progress";
+import { currentDay, dayIn, dayStats, getLog, history, ik, muscleFrequency, recentWeeks, weekKey, weekStats, weekVolume, type HistoryEntry } from "../lib/progress";
 import { dayStreak, weekTop } from "../lib/motivation";
 import { fmtKg, fmtMinutes } from "../lib/report";
 import { weekMinutes } from "../lib/session";
@@ -19,6 +19,7 @@ import WeekGoal from "../components/WeekGoal";
 import WeekCalendar from "../components/WeekCalendar";
 import MuscleDays from "../components/MuscleDays";
 import Reminders from "../components/Reminders";
+import SessionSheet from "../components/SessionSheet";
 import Sheet from "../components/Sheet";
 import ExerciseImage from "../components/ExerciseImage";
 import ProgressRing from "../components/ProgressRing";
@@ -29,6 +30,7 @@ import MuscleMap from "../components/MuscleMap";
 export default function Dashboard({ onOpenDay, onOpenEx, onReady }: { onReady: () => void; onOpenDay: (id: string) => void; onOpenEx: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const [editing, setEditing] = useState(false), [remind, setRemind] = useState(false), closeRemind = useCallback(() => setRemind(false), []);
+  const [past, setPast] = useState<HistoryEntry | null>(null), closePast = useCallback(() => setPast(null), []);
   const wk = weekKey(), { day: plan, isToday } = currentDay(), day = dayIn(state, wk, plan), ds = dayStats(state, wk, plan);
   const { minutes, streak, top } = useMemo(() => ({ minutes: weekMinutes(state, wk), streak: dayStreak(state), top: weekTop(state, wk) }), [state, wk]);
   const freq = muscleFrequency(), maxSets = Math.max(...freq.map(f => f.sets));
@@ -145,14 +147,15 @@ export default function Dashboard({ onOpenDay, onOpenEx, onReady }: { onReady: (
          : (
           <ul className="divide-y divide-line">
             {hist.map(h => (
-              <li key={h.date.getTime() + h.day.id} className="flex items-center justify-between py-3 text-sm">
-                <div><div className="font-semibold">{h.day.name} · {h.day.focus}</div><div className="text-xs text-mut">{fmtDate(h.date)}</div></div>
-                <span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.day === EXTRA_DAY ? `${h.stats.done} hərəkət` : `${h.stats.done}/${h.stats.total}`}</span>
-              </li>
+              <li key={h.date.getTime() + h.day.id}><button onClick={() => setPast(h)} className="group flex w-full items-center justify-between gap-3 py-3 text-left text-sm">
+                <div className="min-w-0 group-hover:text-acc2"><div className="font-semibold">{h.day.name} · {h.day.focus}</div><div className="text-xs text-mut">{fmtDate(h.date)}</div></div>
+                <span className="flex shrink-0 items-center gap-1"><span className={`rounded-full px-3 py-1 text-xs font-bold ${h.stats.pct === 100 ? "btn-grad" : "bg-card2 text-mut"}`}>{h.day === EXTRA_DAY ? `${h.stats.done} hərəkət` : `${h.stats.done}/${h.stats.total}`}</span><ChevronRight size={16} className="text-mut" /></span>
+              </button></li>
             ))}
           </ul>
         )}
       </section>
+      <AnimatePresence>{past && <SessionSheet entry={past} onClose={closePast} onOpenEx={onOpenEx} />}</AnimatePresence>
     </div>
   );
 }

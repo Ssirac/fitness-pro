@@ -9,13 +9,15 @@ import ScheduleEditor from "../components/ScheduleEditor";
 import Reminders from "../components/Reminders";
 import { EX_MAP } from "../data/exercises";
 import { useStore } from "../store";
+import { logsBack, useUndo } from "../undo";
+import { clearPhotos } from "../lib/photos";
 import { weekKey } from "../lib/progress";
 import { canShareBackup, downloadBackup, parseBackup, shareBackup } from "../lib/backup";
 
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold">{title}</h2>{children}</section>;
 
 export default function Settings() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), undo = useUndo();
   const [confirm, setConfirm] = useState<null | "week" | "all">(null);
   const p = state.prefs;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -28,6 +30,13 @@ export default function Settings() {
     dispatch({ t: "replaceAll", state: parsed });
     setMsg({ ok: true, text: "Məlumat bərpa olundu." });
     if (fileRef.current) fileRef.current.value = "";
+  };
+  const reset = (what: "week" | "all") => {
+    setConfirm(null);
+    if (what === "all") { dispatch({ t: "resetAll" }); void clearPhotos().catch(() => setMsg({ ok: false, text: "Şəkillər silinmədi. Yenidən cəhd et." })); return; }
+    const wk = weekKey(), back = logsBack(state, wk);
+    dispatch({ t: "resetWeek", wk });
+    undo("Bu həftə sıfırlandı", () => dispatch(back));
   };
   const ids = [...new Set([...BASE, EXTRA_DAY].flatMap(d => d.items.map(i => i.exId)))];
   const setW = (id: string, v: string) => { const n = parseFloat(v.replace(",", ".")); dispatch({ t: "setWeight", exId: id, v: v.trim() === "" || isNaN(n) || n < 0 ? null : n }); };
@@ -100,7 +109,7 @@ export default function Settings() {
       <Card title="Ehtiyat nüsxə">
         <CloudCard />
         <StorageStatus />
-        <p className="mb-4 text-sm text-mut">Məlumat yalnız bu brauzerdə saxlanılır. Telefonu dəyişəndə və ya brauzeri təmizləyəndə itməsin deyə vaxtaşırı faylı yüklə.</p>
+        <p className="mb-4 text-sm text-mut">Məlumat yalnız bu brauzerdə saxlanılır. Telefonu dəyişəndə və ya brauzeri təmizləyəndə itməsin deyə vaxtaşırı faylı yüklə. İrəliləyiş şəkilləri bu fayla daxil deyil.</p>
         <div className="flex flex-wrap gap-3">
           <button onClick={() => { downloadBackup(state); dispatch({ t: "prefs", p: { lastBackup: Date.now() } }); }} className="flex items-center gap-2 rounded-xl btn-grad px-4 py-2.5 text-sm font-bold"><Download size={16} /> Fayl kimi yüklə</button>
           <button onClick={() => fileRef.current?.click()} className="flex items-center gap-2 rounded-xl border border-line bg-card2 px-4 py-2.5 text-sm font-semibold hover:border-acc"><Upload size={16} /> Fayldan bərpa et</button>
@@ -118,15 +127,15 @@ export default function Settings() {
         {confirm && (
           <div role="alertdialog" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-sm">
             <AlertTriangle className="text-amber-400" size={20} />
-            <span className="flex-1">{confirm === "week" ? "Bu həftənin bütün tamamlanmış hərəkətləri, çəkiləri və təkrarları silinsin?" : "Bütün irəliləyiş, tarixçə, çəki və seçimlər silinsin? Bu geri qaytarılmır."}</span>
+            <span className="flex-1">{confirm === "week" ? "Bu həftənin bütün tamamlanmış hərəkətləri, çəkiləri və təkrarları silinsin?" : "Bütün irəliləyiş, tarixçə, çəki, seçimlər və irəliləyiş şəkilləri silinsin? Bu geri qaytarılmır."}</span>
             <button onClick={() => setConfirm(null)} className="rounded-lg bg-card2 px-4 py-2 font-semibold">Ləğv et</button>
-            <button onClick={() => { dispatch(confirm === "week" ? { t: "resetWeek", wk: weekKey() } : { t: "resetAll" }); setConfirm(null); }} className="rounded-lg bg-red-500 px-4 py-2 font-bold text-white">Təsdiqlə</button>
+            <button onClick={() => reset(confirm)} className="rounded-lg bg-red-500 px-4 py-2 font-bold text-white">Təsdiqlə</button>
           </div>
         )}
       </Card>
 
       <Card title="Haqqında">
-        <p className="text-sm text-mut">FITNESS PRO v1.21 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
+        <p className="text-sm text-mut">FITNESS PRO v1.22 — oflayn işləyən (PWA), məlumatı yalnız sənin cihazında saxlayan həftəlik məşq proqramı. Bu tətbiq tibbi məsləhət deyil; ağrı hiss etsən məşqi dayandır və mütəxəssisə müraciət et.</p>
       </Card>
 
       <Card title="Mənbələr və lisenziyalar">

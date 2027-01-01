@@ -44,7 +44,7 @@ export function normalize(o: unknown): AppState {
       for (const [k, l] of Object.entries(week)) {
         if (!isObj(l)) continue;
         w[k] = { done: l.done === true, weight: num(l.weight) ?? null, reps: num(l.reps) ?? null, ...(typeof l.at === "number" && l.at > 0 && l.at < 1e14 ? { at: l.at } : {}), ...(typeof l.from === "number" && l.from > 0 && l.from < 1e14 ? { from: l.from } : {}), ...(typeof l.sets === "number" && l.sets >= 1 && l.sets <= 10 ? { sets: Math.round(l.sets) } : {}),
-          ...(Array.isArray(l.detail) ? { detail: l.detail.slice(0, 10).map(x => { const e = isObj(x) ? x : {}; return { w: num(e.w) ?? null, r: num(e.r) ?? null, done: e.done === true }; }) } : {}) };
+          ...(Array.isArray(l.detail) ? { detail: l.detail.slice(0, 10).map(x => { const e = isObj(x) ? x : {}; return { w: num(e.w) ?? null, r: num(e.r) ?? null, done: e.done === true, ...(e.e === 1 || e.e === 2 || e.e === 3 ? { e: e.e } : {}) }; }) } : {}) };
       }
       s.logs[wk] = w;
     }

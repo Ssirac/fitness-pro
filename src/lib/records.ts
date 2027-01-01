@@ -1,4 +1,5 @@
 import type { AppState, SetEntry } from "../types";
+import { assisted } from "./load";
 import { doneSets } from "./sets";
 
 export interface Perf { weight: number; reps: number | null; minReps: number | null; wk: string; at: number; sets: SetEntry[]; }
@@ -18,4 +19,5 @@ export function entries(s: AppState, exId: string, skip?: string): Perf[] {
 /** Heaviest completed weight in one week, from any workout. */
 export const weekBest = (s: AppState, exId: string, wk: string): number => entries(s, exId).reduce((m, e) => (e.wk === wk ? Math.max(m, e.weight) : m), 0);
 export const lastPerformance = (s: AppState, exId: string, skip?: string): Perf | null => entries(s, exId, skip)[0] ?? null;
-export const bestWeight = (s: AppState, exId: string, skip?: string): number => entries(s, exId, skip).reduce((m, e) => Math.max(m, e.weight), 0);
+/** 0 where a heavier weight is not a better result (machine assistance). */
+export const bestWeight = (s: AppState, exId: string, skip?: string): number => assisted(exId) ? 0 : entries(s, exId, skip).reduce((m, e) => Math.max(m, e.weight), 0);

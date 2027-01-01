@@ -8,7 +8,8 @@ import { SHOWN, EX_MAP, MUSCLES } from "../data/exercises";
 import { customActive, customId, WEEKDAYS } from "../data/program";
 import { defaultReps } from "../lib/kind";
 import { useStore } from "../store";
-import type { Exercise, PlanItem } from "../types";
+import { useRemoveItem, useUndo } from "../undo";
+import type { Exercise, MyProgram, PlanItem } from "../types";
 import ExerciseImage from "../components/ExerciseImage";
 import { finder } from "../lib/search";
 
@@ -17,7 +18,7 @@ const SHORT = ["B.e.", "Ç.a.", "Çər", "C.a.", "Cümə", "Şən", "Baz"];
 
 /** Search sheet: tapping a movement adds it to the day, tapping again removes it. */
 function Picker({ dayId, title, onClose, onOpenEx }: { dayId: string; title: string; onClose: () => void; onOpenEx: (id: string) => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), removeItem = useRemoveItem();
   const [q, setQ] = useState(""), [g, setG] = useState("Hamısı"), [n, setN] = useState(30);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onClose]);
   useEffect(() => setN(30), [q, g]);
@@ -28,7 +29,7 @@ function Picker({ dayId, title, onClose, onOpenEx }: { dayId: string; title: str
   }, [q, g]);
   const toggle = (e: Exercise) => {
     const have = items.find(i => i.exId === e.id);
-    if (have) dispatch({ t: "removeItem", dayId, uid: have.uid! });
+    if (have) removeItem(dayId, have.uid!, e.name);
     else dispatch({ t: "addItem", dayId, item: { uid: uid(), exId: e.id, sets: 3, reps: defaultReps(e.group), section: e.group === "Qarın" ? "abs" : "main" } });
   };
   return (
@@ -67,7 +68,7 @@ function Picker({ dayId, title, onClose, onOpenEx }: { dayId: string; title: str
 }
 
 function DayEditor({ wd, onPick, onRemove }: { wd: number; onPick: () => void; onRemove: () => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), removeItem = useRemoveItem();
   const id = customId(wd), items = state.custom[id] ?? [];
   const title = state.program?.days[String(wd)] ?? "";
   const patch = (u: string, p: Partial<PlanItem>) => dispatch({ t: "setItems", dayId: id, items: items.map(i => (i.uid === u ? { ...i, ...p } : i)) });
@@ -91,7 +92,7 @@ function DayEditor({ wd, onPick, onRemove }: { wd: number; onPick: () => void; o
               <div className="flex gap-1">
                 <button onClick={() => dispatch({ t: "moveItem", dayId: id, uid: it.uid!, dir: -1 })} disabled={i === 0} aria-label="Yuxarı" className="grid h-8 w-8 place-items-center rounded-lg bg-card text-mut disabled:opacity-30"><ArrowUp size={15} /></button>
                 <button onClick={() => dispatch({ t: "moveItem", dayId: id, uid: it.uid!, dir: 1 })} disabled={i === items.length - 1} aria-label="Aşağı" className="grid h-8 w-8 place-items-center rounded-lg bg-card text-mut disabled:opacity-30"><ArrowDown size={15} /></button>
-                <button onClick={() => dispatch({ t: "removeItem", dayId: id, uid: it.uid! })} aria-label={`${ex.name} hərəkətini sil`} className="grid h-8 w-8 place-items-center rounded-lg bg-card text-mut hover:text-red-400"><X size={15} /></button>
+                <button onClick={() => removeItem(id, it.uid!, ex.name)} aria-label={`${ex.name} hərəkətini sil`} className="grid h-8 w-8 place-items-center rounded-lg bg-card text-mut hover:text-red-400"><X size={15} /></button>
               </div>
             </li>
           );
@@ -103,16 +104,16 @@ function DayEditor({ wd, onPick, onRemove }: { wd: number; onPick: () => void; o
 }
 
 export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx: (id: string) => void; onOpenDay: (id: string) => void; onPrograms: () => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch } = useStore(), undo = useUndo();
   const [wizard, setWizard] = useState(false), closeWizard = useCallback(() => setWizard(false), []);
   const [picking, setPicking] = useState<number | null>(null);
   const prog = state.program, days = Object.keys(prog?.days ?? {}).map(Number).sort((a, b) => a - b);
   const active = customActive();
+  const setProgram = (program: MyProgram | null, text: string) => { dispatch({ t: "setProgram", program }); undo(text, () => dispatch({ t: "setProgram", program: prog })); };
   const toggle = (wd: number) => {
     if (prog?.days[wd] !== undefined) {
-      if ((state.custom[customId(wd)] ?? []).length && !window.confirm(`${WEEKDAYS[wd]} günü proqramdan çıxarılsın? Hərəkətlər saxlanılır, günü yenidən seçsən qayıdacaq.`)) return;
       const rest = { ...prog.days }; delete rest[wd];
-      dispatch({ t: "setProgram", program: { ...prog, days: rest } });
+      setProgram({ ...prog, days: rest }, `${WEEKDAYS[wd]} proqramdan çıxarıldı`);
     } else dispatch({ t: "setProgram", program: { name: prog?.name ?? "", days: { ...(prog?.days ?? {}), [wd]: "" } } });
   };
   const total = days.reduce((n, d) => n + (state.custom[customId(d)] ?? []).length, 0);
@@ -145,7 +146,7 @@ export default function Builder({ onOpenEx, onOpenDay, onPrograms }: { onOpenEx:
             <span className="flex items-center gap-2 font-semibold text-acc2"><Check size={16} /> Proqramın aktivdir ({total} hərəkət)</span>
             <div className="flex gap-2">
               <button onClick={() => onOpenDay(customId(days.find(d => (state.custom[customId(d)] ?? []).length) ?? 0))} className="flex items-center gap-1.5 rounded-lg btn-grad px-3 py-1.5 text-xs font-bold"><Play size={14} /> Məşqə başla</button>
-              <button onClick={() => dispatch({ t: "setProgram", program: null })} className="rounded-lg border border-line bg-card2 px-3 py-1.5 text-xs font-semibold hover:border-acc">Standart proqrama qayıt</button>
+              <button onClick={() => setProgram(null, "Standart proqrama keçdin")} className="rounded-lg border border-line bg-card2 px-3 py-1.5 text-xs font-semibold hover:border-acc">Standart proqrama qayıt</button>
             </div>
           </div>
         ) : <p className="text-xs text-mut">{days.length ? "Ən azı bir günə hərəkət əlavə et — proqram dərhal aktiv olacaq." : "Başlamaq üçün yuxarıdan günləri seç."} Hələlik standart proqram (Bazar ertəsi, Çərşənbə, Cümə) işləyir.</p>}

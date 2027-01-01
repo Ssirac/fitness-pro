@@ -12,7 +12,7 @@ export function logVolume(l: Log, planned: number): number {
 
 /**
  * Applies a change to one set. The exercise-level weight/reps follow the heaviest finished set,
- * and the exercise is complete once every planned set is.
+ * and the exercise is complete once every planned set is. Correcting a finished exercise keeps the time it was done at.
  */
 export function updateSet(log: Log, index: number, change: Partial<SetEntry>, count: number, now: number): Partial<Log> {
   const detail = Array.from({ length: count }, (_, i) => ({ ...(log.detail?.[i] ?? emptySet()) }));
@@ -20,7 +20,7 @@ export function updateSet(log: Log, index: number, change: Partial<SetEntry>, co
   const finished = detail.filter(s => s.done);
   const top = finished.reduce<SetEntry | null>((m, s) => (!m || (s.w ?? 0) > (m.w ?? 0) ? s : m), null);
   const done = finished.length === count;
-  return { detail, done, ...(change.done && !log.from ? { from: now } : {}), ...(top ? { weight: top.w, reps: top.r } : {}), ...(done ? { at: now, sets: count } : {}) };
+  return { detail, done, ...(change.done && !log.from ? { from: now } : {}), ...(top ? { weight: top.w, reps: top.r } : {}), ...(done ? { at: log.done && log.at ? log.at : now, sets: count } : {}) };
 }
 
 /** Upper bound of a rep target such as "8–12" or "15"; null for timed targets. */
@@ -28,6 +28,9 @@ export function topReps(target: string): number | null {
   const m = /^\s*(?:\d+\s*[–-]\s*)?(\d+)\s*$/.exec(target);
   return m ? Number(m[1]) : null;
 }
+
+/** Lower bound of a rep target; equal to the upper one for a single number. */
+export const lowReps = (target: string): number | null => (topReps(target) === null ? null : parseInt(target.trim(), 10));
 
 /**
  * What a set most likely is before it is typed. While the workout matches the last one, it is the same set last time;
